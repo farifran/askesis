@@ -28,6 +28,14 @@ describe('api/reminder', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('rejeita chamada quando CRON_SECRET está ausente (fail-closed)', async () => {
+        delete process.env.CRON_SECRET;
+        const mod = await import('./reminder');
+        const res = await mod.default(makeRequest());
+        expect(res.status).toBe(401);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('retorna 500 sem ONESIGNAL_REST_API_KEY', async () => {
         delete process.env.ONESIGNAL_REST_API_KEY;
         const mod = await import('./reminder');

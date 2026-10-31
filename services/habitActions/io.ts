@@ -31,7 +31,7 @@ export function importData() {
                         h.scheduleHistory.forEach((s: any) => {
                             s.icon = sanitizeHabitIcon(s.icon, '❓');
                             if (s.name && typeof s.name === 'string') s.name = sanitizeText(s.name, 60);
-                            if (s.color && typeof s.color === 'string' && !/^#[0-9a-fA-F]{3,8}$/.test(s.color)) {
+                            if (typeof s.color !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(s.color)) {
                                 s.color = '#808080';
                             }
                         });
@@ -40,7 +40,11 @@ export function importData() {
                 // FIX: Rehidratar monthlyLogsSerialized antes do loadState
                 if (Array.isArray(data.monthlyLogsSerialized) && data.monthlyLogsSerialized.length > 0) {
                     const logsMap: Record<string, string> = {};
-                    data.monthlyLogsSerialized.forEach(([k, v]: [string, string]) => { logsMap[k] = v; });
+                    data.monthlyLogsSerialized.forEach((entry: any) => {
+                        if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string' && entry[0] !== '__proto__' && entry[0] !== 'constructor' && entry[0] !== 'prototype') {
+                            logsMap[entry[0]] = entry[1];
+                        }
+                    });
                     data.monthlyLogs = logsMap;
                 }
                 await loadState(data); await saveState(); emitRenderApp(); emitHabitsChanged(); closeModal(ui.manageModal); showConfirmationModal(t('importSuccess'), () => {}, { title: t('privacyLabel'), confirmText: 'OK', hideCancel: true });

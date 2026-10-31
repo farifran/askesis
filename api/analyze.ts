@@ -158,7 +158,7 @@ export default async function handler(req: Request) {
         const body = JSON.parse(bodyText);
         const { prompt, systemInstruction, responseSchema } = body;
 
-        if (!prompt || !systemInstruction) return new Response(null, { status: 400 });
+        if (typeof prompt !== 'string' || typeof systemInstruction !== 'string' || !prompt || !systemInstruction) return new Response(null, { status: 400 });
 
         // Saída estruturada é OPCIONAL: a análise de citação envia um schema e
         // recebe JSON garantido; a avaliação de hábitos não envia e segue

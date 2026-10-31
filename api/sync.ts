@@ -39,6 +39,18 @@ if not newTs then
     return { "ERROR", "INVALID_TS" }
 end
 
+-- Robust JSON Parsing (validado antes de qualquer mutação/DEL no Redis)
+local status, shards = pcall(cjson.decode, shardsJson)
+if not status or type(shards) ~= "table" then
+    return { "ERROR", "INVALID_JSON" }
+end
+
+for shardName, shardData in pairs(shards) do
+    if type(shardData) ~= "string" then
+        return { "ERROR", "INVALID_SHARD_TYPE", shardName, type(shardData) }
+    end
+end
+
 if purge then
     -- Reset de conta: o cofre inteiro sai, e não só os shards que este cliente
     -- conhece. Um POST comum só faz HSET do que recebe, então logs e arquivos de
@@ -58,19 +70,9 @@ elseif newTs < currentTs then
     return { "CONFLICT", all }
 end
 
--- Robust JSON Parsing
-local status, shards = pcall(cjson.decode, shardsJson)
-if not status then
-    return { "ERROR", "INVALID_JSON" }
-end
-
 -- Atomic Shard Update
 for shardName, shardData in pairs(shards) do
-    if type(shardData) == "string" then
-        redis.call("HSET", key, shardName, shardData)
-    else
-        return { "ERROR", "INVALID_SHARD_TYPE", shardName, type(shardData) }
-    end
+    redis.call("HSET", key, shardName, shardData)
 end
 
 redis.call("HSET", key, "lastModified", newTs)
@@ -152,7 +154,7 @@ function getErrorMessage(error: unknown): string {
  */
 function extractKeyHash(req: Request): string | null {
     const directHash = req.headers.get('x-sync-key-hash')?.trim() || '';
-    return SYNC_HASH_REGEX.test(directHash) ? directHash : null;
+    return SYNC_HASH_REGEX.test(directHash) ? directHash.toLowerCase() : null;
 }
 
 export default async function handler(req: Request) {
@@ -179,7 +181,7 @@ export default async function handler(req: Request) {
     try {
         const keyHash = extractKeyHash(req);
 
-        if (!keyHash || !SYNC_HASH_REGEX.test(keyHash)) {
+        if (!keyHash) {
             return new Response(JSON.stringify({ error: 'Auth Required' }), { status: 401, headers: HEADERS_BASE });
         }
 
@@ -258,6 +260,9 @@ export default async function handler(req: Request) {
 
             let totalBytes = 0;
             for (const [shardName, shardValue] of shardEntries) {
+                if (shardName === 'lastModified' || shardName === 'resetAt') {
+                    return new Response(JSON.stringify({ error: 'Reserved shard name', code: 'INVALID_SHARD_NAME', detail: shardName }), { status: 400, headers: HEADERS_BASE });
+                }
                 if (typeof shardValue !== 'string') {
                     return new Response(JSON.stringify({ error: 'Invalid shard type', code: 'INVALID_SHARD_TYPE', detail: shardName, detailType: typeof shardValue }), { status: 400, headers: HEADERS_BASE });
                 }

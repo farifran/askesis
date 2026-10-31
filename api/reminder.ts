@@ -144,11 +144,9 @@ export default async function handler(req: Request) {
     // AUTENTICAÇÃO: o Vercel Cron envia Authorization: Bearer ${CRON_SECRET}.
     // Sem isso, qualquer um poderia disparar notificações para toda a base.
     const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-        const auth = req.headers.get('authorization') || '';
-        if (auth !== `Bearer ${cronSecret}`) {
-            return json(401, { error: 'Unauthorized' });
-        }
+    const auth = req.headers.get('authorization') || '';
+    if (!cronSecret || auth !== `Bearer ${cronSecret}`) {
+        return json(401, { error: 'Unauthorized' });
     }
 
     const restKey = process.env.ONESIGNAL_REST_API_KEY;

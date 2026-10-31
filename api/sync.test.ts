@@ -302,4 +302,29 @@ describe('api/sync payload hardening', () => {
     expect(secondResponse.status).toBe(304);
     expect(secondResponse.headers.get('ETag')).toBe(etag);
   });
+
+  it('rejeita nomes de shards reservados (lastModified / resetAt)', async () => {
+    const handler = await loadHandler();
+
+    const response = await handler(makePostRequest({
+      lastModified: Date.now(),
+      shards: {
+        lastModified: '9999999999999'
+      }
+    }));
+
+    const body = await response.json();
+    expect(response.status).toBe(400);
+    expect(body.code).toBe('INVALID_SHARD_NAME');
+    expect(evalMock).not.toHaveBeenCalled();
+  });
+
+  it('normaliza X-Sync-Key-Hash em maiúsculas para o mesmo cofre em minúsculas', async () => {
+    const handler = await loadHandler();
+    hgetallMock.mockResolvedValue({ lastModified: '10', core: 'ciphertext' });
+
+    const response = await handler(makeGetRequest({ 'x-sync-key-hash': 'A'.repeat(64) }));
+    expect(response.status).toBe(200);
+    expect(hgetallMock).toHaveBeenCalledWith(`sync_v3:${'a'.repeat(64)}`);
+  });
 });

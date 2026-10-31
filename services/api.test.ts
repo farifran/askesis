@@ -86,6 +86,18 @@ describe('🌐 Cliente de API (api.ts)', () => {
             expect(call[1].headers.get('Content-Type')).toBe('application/json');
         });
 
+        it('ativa keepalive apenas em POST pequenos (<= 32 KB)', async () => {
+            const mockFetch = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
+            vi.stubGlobal('fetch', mockFetch);
+
+            await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify({ ok: 1 }) });
+            expect(mockFetch.mock.calls[0][1].keepalive).toBe(true);
+
+            const largeBody = 'x'.repeat(33 * 1024);
+            await apiFetch('/api/sync', { method: 'POST', body: largeBody });
+            expect(mockFetch.mock.calls[1][1].keepalive).toBe(false);
+        });
+
         it('deve limpar chave local em resposta 401', async () => {
             storeKey('test-key-to-clear');
             

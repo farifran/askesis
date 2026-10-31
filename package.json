@@ -45,7 +45,7 @@
   "dependencies": {
     "@google/genai": "^1.40.0",
     "@upstash/redis": "^1.36.2",
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.4.17"
   },
   "overrides": {
     "serialize-javascript": ">=7.0.3",

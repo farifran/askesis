@@ -143,11 +143,13 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}, incl
         }
     }
 
+    const bodyLength = typeof options.body === 'string' ? options.body.length : 0;
     const config = {
         ...options,
         headers,
         // PERFORMANCE: Mantém a conexão aberta para múltiplos pings de sincronização
-        keepalive: options.method === 'POST'
+        // (limitado a payloads <= 32 KB para respeitar o teto de 64 KiB da especificação Fetch keepalive)
+        keepalive: options.method === 'POST' && bodyLength <= 32 * 1024
     };
 
     let lastError: unknown;

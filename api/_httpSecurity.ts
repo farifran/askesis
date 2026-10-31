@@ -175,7 +175,11 @@ export async function checkRateLimit(options: CheckRateLimitOptions): Promise<Ra
         }
 
         if (count > options.maxRequests) {
-            const ttlMs = Number(await redis.pttl(redisKey));
+            let ttlMs = Number(await redis.pttl(redisKey));
+            if (ttlMs < 0) {
+                await redis.pexpire(redisKey, options.windowMs);
+                ttlMs = options.windowMs;
+            }
             return {
                 limited: true,
                 retryAfterSec: Math.max(1, Math.ceil(Math.max(0, ttlMs) / 1000))

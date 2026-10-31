@@ -56,7 +56,7 @@ const RELOAD_OPTS = { cache: 'reload' };
 const MATCH_OPTS = { ignoreSearch: true };
 
 const updateShellCache = (res) => {
-    if (res && res.ok) {
+    if (res && res.ok && res.status === 200 && res.type === 'basic') {
         const copy = res.clone();
         caches.open(CACHE_NAME).then(c => c.put(HTML_FALLBACK, copy));
     }

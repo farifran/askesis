@@ -27,6 +27,7 @@
 import { bytesToBase64, base64ToBytes } from './base64';
 
 const GZIP_PREFIX = 'gz1:';
+const MAX_DECOMPRESSED_BYTES = 50 * 1024 * 1024; // 50 MB (proteção contra zip bomb; um ano real tem ~290 KB)
 
 /**
  * Safari < 16.4 e Firefox < 113 não têm Compression Streams. Sem a API, gravamos
@@ -48,7 +49,7 @@ export const canCompress = hasCompressionStreams;
  * assim que o payload passa do buffer interno do stream — e os arquivos anuais
  * chegam lá com facilidade.
  */
-async function pump(transform: CompressionStream | DecompressionStream, input: BufferSource): Promise<Uint8Array<ArrayBuffer>> {
+async function pump(transform: CompressionStream | DecompressionStream, input: BufferSource, maxOutputBytes?: number): Promise<Uint8Array<ArrayBuffer>> {
     const writer = transform.writable.getWriter();
     const writeDone = (async () => {
         await writer.write(input);
@@ -65,8 +66,12 @@ async function pump(transform: CompressionStream | DecompressionStream, input: B
     for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
-        chunks.push(value);
         total += value.length;
+        if (maxOutputBytes && total > maxOutputBytes) {
+            await reader.cancel().catch(() => {});
+            throw new Error(`gunzipBytes: payload descomprimido excede o limite de segurança (${maxOutputBytes} bytes)`);
+        }
+        chunks.push(value);
     }
     await writeDone;
 
@@ -84,9 +89,9 @@ export function gzipBytes(input: BufferSource): Promise<Uint8Array<ArrayBuffer>>
     return pump(new CompressionStream('gzip'), input);
 }
 
-/** Inverso de `gzipBytes`. Lança quando o fluxo não é um gzip válido. */
+/** Inverso de `gzipBytes`. Lança quando o fluxo não é um gzip válido ou excede o teto. */
 export function gunzipBytes(input: BufferSource): Promise<Uint8Array<ArrayBuffer>> {
-    return pump(new DecompressionStream('gzip'), input);
+    return pump(new DecompressionStream('gzip'), input, MAX_DECOMPRESSED_BYTES);
 }
 
 /**
