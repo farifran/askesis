@@ -20,7 +20,7 @@ Comando usado: `npm test -- --run`
 <!-- INVENTARIO:INICIO -->
 
 - **Arquivos de teste:** 46
-- **Testes totais:** 658
+- **Testes totais:** 673
 
 > Gerado por `node scripts/update-test-inventory.js` a partir de execução real.
 > Não editar à mão: `--check` falha o CI quando divergir.
@@ -28,9 +28,9 @@ Comando usado: `npm test -- --run`
 ### `api`
 
 - `api/_httpSecurity.test.ts` → 5
-- `api/analyze.test.ts` → 5
-- `api/reminder.test.ts` → 15
-- `api/sync.test.ts` → 13
+- `api/analyze.test.ts` → 6
+- `api/reminder.test.ts` → 16
+- `api/sync.test.ts` → 15
 
 ### `data`
 
@@ -56,7 +56,7 @@ Comando usado: `npm test -- --run`
 
 - `services/aiPrompt.test.ts` → 17
 - `services/analysis.test.ts` → 5
-- `services/api.test.ts` → 14
+- `services/api.test.ts` → 15
 - `services/badge.test.ts` → 8
 - `services/cloud.test.ts` → 12
 - `services/cloudDataMerge.integration.test.ts` → 2
@@ -71,7 +71,7 @@ Comando usado: `npm test -- --run`
 - `services/notificationCard.test.ts` → 18
 - `services/persistence.test.ts` → 13
 - `services/persistenceRecovery.test.ts` → 4
-- `services/progression.test.ts` → 74
+- `services/progression.test.ts` → 84
 - `services/push.test.ts` → 2
 - `services/quoteEngine.test.ts` → 13
 - `services/selectors.test.ts` → 24
