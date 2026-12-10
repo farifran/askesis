@@ -68,13 +68,13 @@ Rastreador de hábitos enfocado en el Estoicismo, con IA para reflexiones y ajus
 
 Datos de privacidad reales y la capacidad de generar código y crear aplicaciones completas usando IA Generativa (Gen AI):
 
-1. **Soberanía y Privacidad de Datos:** Garantía absoluta de que la información no sería compartida, vendida o analizada por terceros. 
+1. **Soberanía y Privacidad de Datos:** Reducir al mínimo la exposición de la información a terceros, sin prometer anonimato o privacidad absolutos: las funciones opcionales de IA pueden recibir el contenido enviado para análisis, y los proveedores de infraestructura pueden procesar metadatos operativos.
 
 2. **Tecnología Disponible:** En una era dominada por modelos de suscripción (SaaS), me negué a pagar por software que podría construirse aún mejor con la ayuda de Gen AI.
 
 Mi objetivo: <b>Privacidad por diseño + criptografía + anonimato colectivo</b>
 
-En Askesis, los datos pertenecen exclusivamente al usuario y residen en su dispositivo (o su bóveda personal encriptada). Además, en el caso de la IA, se adopta una práctica conocida llamada **anonimato colectivo** (*conjunto de anonimato*); dado que la aplicación no requiere identificación, el uso y los datos están **diluídos en el conjunto de usuarios**.
+En Askesis, los datos residen en el dispositivo del usuario y, si se activa la sincronización opcional, también en fragmentos cifrados. Como la aplicación no requiere identificación, busca un **anonimato colectivo** (*conjunto de anonimato*), pero su fuerza depende del tamaño y la diversidad del conjunto de usuarios; aún pueden existir metadatos de red y de proveedores.
 
 <b>LA FILOSOFÍA: ¿QUÉ ES ASKESIS?</b>
 
@@ -106,7 +106,7 @@ Esta tabla explicita dónde Gen AI ofrece implementación rápida y dónde mi in
 
 | Característica | Tradicional / IA Pura | Mi intervención (arquitecto) | Resultado: Askesis |
 |---|---|---|---|
-| Privacidad | Inicio de sesión obligatorio y datos en nube comercial. | Local-first por defecto; sincronización opcional; E2E con AES-GCM en cliente (en Web Worker) y sin recopilación de PII. | Los datos permanecen en el dispositivo; solo ciphertext viaja en red/servidor persiste. |
+| Privacidad | Inicio de sesión obligatorio y datos en nube comercial. | Local-first por defecto; sincronización opcional; E2E con AES-GCM en cliente (en Web Worker), sin requerir identificación. | Los datos de hábitos permanecen en el dispositivo; con la sincronización, el servidor persiste ciphertext, aunque las funciones opcionales de IA y los proveedores pueden procesar el contenido enviado y metadatos operativos. |
 | Rendimiento  | Marcos pesados y re-renders costosos que añaden latencia. | Vanilla TypeScript + APIs nativas; bitmask-first/split-state; workers para tareas CPU-bound; presupuestos cubiertos por pruebas de escenario. | Presupuestos verificados (ej.: lecturas masivas en < 50ms en pruebas) y UI responsiva. |
 | UX y Psicología | Gamificación ruidosa (rayas, dopamina, competencia) como estándar. | Directiva de producto: reforzar la "virtud de la consistencia" con UX minimalista y retroalimentación orientada a la auto-reflexión. | Menos ruido, más adherencia: la aplicación sirve al entrenamiento mental, no a la dependencia. |
 | Accesibilidad | A11y tratada como detalle o post-facto. | HTML semántica + ARIA, navegación por teclado y gestión de foco; validación continua mediante pruebas de escenario de accesibilidad. | Inclusiva y navegable experiencia sin mouse, con soporte práctico de lector de pantalla. |
@@ -551,7 +551,7 @@ Cuatro techos gratuitos operan al mismo tiempo. El límite práctico de la app e
 
 <span style="font-size: 0.8em;">Este diagrama ilustra el ciclo de vida principal de la aplicación, estructurado en tres fases fundamentales:
 
-- Fase 1: Definición (Integración): Creación y personalización de hábitos con enfoque absoluto en privacidad, usando un enfoque Local-first con Encriptación End-to-End (E2E).
+- Fase 1: Definición (Integración): Creación y personalización de hábitos con un fuerte enfoque en privacidad, usando un enfoque Local-first con Encriptación End-to-End (E2E).
 - Fase 2: Ejecución (Compromiso): Gestión diaria, métricas de rendimiento y persistencia de datos. La interfaz (Hilo Principal) está aislada del procesamiento de datos (Worker), usando IndexedDB para almacenamiento local y protocolo CRDT-lite para sincronización sin conflictos (Vercel KV).
 - Fase 3: Inteligencia (Retroalimentación): Un motor de análisis evalúa datos del usuario para generar insights personalizados de comportamiento, inyectando este contexto de vuelta en la experiencia para crear un ciclo de compromiso continuo.</span>
 
@@ -565,7 +565,7 @@ Cuatro techos gratuitos operan al mismo tiempo. El límite práctico de la app e
 
 <span style="font-size: 0.8em;">Este diagrama detalla la arquitectura de sistema de alto nivel y flujo de comunicación entre servicios externos:
 
-- Cliente (Askesis PWA): La interfaz basada en React manejando interacciones diarias del usuario, gestión de estado local y iniciación de solicitudes.
+- Cliente (Askesis PWA): La interfaz construida en TypeScript puro, con DOM nativo y sin framework de UI, manejando interacciones diarias del usuario, gestión de estado local y iniciación de solicitudes.
 - Backend sin Servidor (Vercel API): Actúa como una capa intermedia segura. Maneja sincronización de estado y sirve como un "Proxy de IA," protegiendo claves de API y validando solicitudes antes de enrutarlas al modelo de lenguaje.
 - Motor de IA (API de Google Gemini): El cerebro analítico detrás de la aplicación, recibiendo datos filtrados del backend para procesar reflexiones y generar insights personalizados.
 - Notificaciones (OneSignal): Servicio de mensajería independiente que registra la PWA y entrega el push que despierta el dispositivo. Transporta solo un texto genérico, igual para todos: el recordatorio real lo arma el Service Worker, leyendo los hábitos pendientes y la frase del día directamente del IndexedDB local.</span>
@@ -913,7 +913,7 @@ La salida fue separar **disparador** de **contenido**:
 └────────────────────────────────────────────────────────┘
 ```
 
-**Lo que el servidor aprende: nada.** Envía el mismo mensaje a todos y nunca sabe cuántos hábitos tienes, cuáles son, ni qué terminó diciendo la notificación. El nombre "Abstinencia" y la frase del día existen solo en tu dispositivo.
+**Lo que el servidor aprende sobre los hábitos a partir de este push genérico: nada del contenido.** Envía el mismo mensaje a todos y no recibe cuántos hábitos tienes, cuáles son, ni qué terminó diciendo la notificación; los proveedores de entrega aún pueden procesar los metadatos necesarios para enviarla. El nombre "Abstinencia" y la frase del día existen solo en tu dispositivo.
 
 **Por qué un servicio de push es indispensable.** Con la app cerrada, lo único capaz de despertar tu código es un mensaje de la red — quien escucha es el sistema operativo, no la app. La programación local no existe: la Notification Triggers API fue descontinuada por Chrome, y los temporizadores de Service Worker mueren en ~30 segundos. OneSignal encaja exactamente ahí, como transporte, no como dueño del contenido.
 
@@ -933,7 +933,7 @@ La frase es la misma adaptación que la tarjeta estoica muestra en la app, elegi
 
 <br>
 
-Askesis implementa encriptación end-to-end para que **el servidor nunca conozca tus datos**:
+Askesis implementa cifrado end-to-end para que **el servidor de sincronización almacene ciphertext y no reciba la clave necesaria para leer el contenido de los hábitos**; esto no elimina los metadatos operativos ni el contenido que decidas enviar a funciones de IA:
 <br>
 
 **🔐 FLUJO DE ENCRIPTACIÓN AES-GCM (256-BIT)**
@@ -1134,7 +1134,7 @@ La visión para Askesis es expandir su presencia nativa mientras mantiene la bas
 
 **Q: ¿Mis datos son realmente privados?**
 
-A: Sí. Por defecto, todos los datos se almacenan localmente en tu dispositivo vía IndexedDB. Si optas por sinc, encriptación end-to-end (AES-GCM) se aplica, y **incluso el servidor no tiene acceso a tu contraseña de sinc**. Solo ciphertext viaja en red/servidor persiste.
+A: Por defecto, los datos se almacenan localmente en tu dispositivo vía IndexedDB. Si optas por la sincronización, se aplica cifrado end-to-end (AES-GCM) y el servidor almacena ciphertext sin recibir tu clave de sincronización. Las funciones opcionales de IA pueden recibir contenido enviado para análisis, y los proveedores pueden procesar metadatos operativos.
 
 **Q: ¿Puedo perder mis datos si cambio de teléfonos?**
 
@@ -1146,10 +1146,10 @@ A: Los cambios se encolan localmente. Cuando reconectas a internet, todos los pe
 
 **Q: ¿La IA (Google Gemini) ve mis datos?**
 
-A: No. Gemini recibe solo:
-- Notas que agregaste (totalmente opcionales)
-- Contexto generalizado (temas estoicos, no datos personales)
-- No tiene acceso a fechas, historia o identificadores
+A: No recibe tu historial completo de hábitos. Al usar la función de IA, Gemini puede recibir:
+- Notas que agregaste y decidas incluir en el análisis (pueden contener datos personales si los escribes allí)
+- Contexto generalizado (temas estoicos)
+- Askesis no envía intencionalmente fechas, historial completo ni identificadores en ese contexto; el proveedor aún puede procesar metadatos operativos de la solicitud
 
 **Q: ¿Puedo usar Askesis en múltiples dispositivos?**
 
@@ -1157,7 +1157,7 @@ A: Sí! Cada dispositivo usa la misma **Clave Sinc** para mantener datos en sinc
 
 **Q: ¿Qué pasa si olvido mi Clave Sinc?**
 
-A: Desafortunadamente, **no puedes recuperarla** (esto es por diseño — asegura que incluso el servidor no la tenga). Pero tus datos locales no se pierden. Puedes:
+A: Desafortunadamente, **no puedes recuperarla** (esto es por diseño — el servidor no almacena una copia recuperable de ella). Pero tus datos locales no se pierden. Puedes:
 1. Continuar usando Askesis solo en ese dispositivo
 2. Generar una nueva clave y comenzar una nueva sinc
 3. Exportar datos antes de cambiar (⚙️ → Exportar)

@@ -69,13 +69,13 @@ Habit tracker focused on Stoicism, with AI for reflections and adjustments in qu
 
 Real data privacy and the ability to generate code and create complete applications using Generative AI (Gen AI):
 
-1. **Sovereign and Data Privacy:** Absolute guarantee that information would not be shared, sold, or analyzed by third parties.
+1. **Sovereign and Data Privacy:** Minimize exposure of information to third parties, without promising absolute anonymity or privacy: optional AI features may receive content sent for analysis, and infrastructure providers may process operational metadata.
 
 2. **Available Technology:** In an era dominated by subscription models (SaaS), I refused to pay for software that could be built even better with Gen AI help.
 
 My goal: <b>Privacy by design + cryptography + collective anonymity</b>
 
-In Askesis, data belongs exclusively to the user and resides on their device (or their personal encrypted vault). Additionally, in the AI case, a known practice called **collective anonymity** (*anonymity set*) is adopted; since the app does not require identification, use and data are **diluted in the set of users**.
+In Askesis, data resides on the user's device and, if optional sync is enabled, also in encrypted fragments. Since the app does not require identification, it aims for **collective anonymity** (*anonymity set*), but its strength depends on the size and diversity of the user set; network and provider metadata may still exist.
 
 <b>THE PHILOSOPHY: WHAT IS ASKESIS?</b>
 
@@ -105,7 +105,7 @@ This table explicits where Gen AI offers fast implementation and where my value 
 
 | Feature | Traditional / Pure AI | My intervention (architect) | Result: Askesis |
 |---|---|---|---|
-| Privacy | Mandatory login and data in commercial cloud. | Local-first by default; opt-in sync; E2E with AES-GCM on client (in Web Worker) and no PII collection. | Data stays on device; only ciphertext travels on network/server persists. |
+| Privacy | Mandatory login and data in commercial cloud. | Local-first by default; opt-in sync; E2E with AES-GCM on client (in Web Worker), without requiring identification. | Habit data stays on device; with sync, the server persists ciphertext, although optional AI features and providers may process submitted content and operational metadata. |
 | Performance  | Heavy frameworks and costly re-renders that add latency. | Vanilla TypeScript + native APIs; bitmask-first/split-state; workers for CPU-bound tasks; budgets covered by scenario tests. | Verified budgets (ex.: massive reads in < 50ms in tests) and responsive UI. |
 | UX & Psychology | Noisy gamification (streaks, dopamine, competition) as standard. | Product directive: reinforce the "virtue of consistency" with minimalist UX and feedback oriented to self-reflection. | Less noise, more adherence: the app serves mental training, not dependency. |
 | Accessibility | A11y treated as detail or post-facto. | HTML semantics + ARIA, keyboard navigation and focus management; continuous validation via scenario accessibility tests. | Inclusive and navigable experience without mouse, with practical screen reader support. |
@@ -552,7 +552,7 @@ Four free ceilings operate at once. The app's practical limit is the **lowest** 
 
 <span style="font-size: 0.8em;">This diagram illustrates the main application lifecycle, structured in three fundamental phases:
 
-- Phase 1: Definition (Onboarding): Habit creation and customization with absolute focus on privacy, using a Local-first approach with End-to-End encryption (E2E).
+- Phase 1: Definition (Onboarding): Habit creation and customization with a strong focus on privacy, using a Local-first approach with End-to-End encryption (E2E).
 - Phase 2: Execution (Engagement): Daily management, performance metrics and data persistence. The interface (Main Thread) is isolated from data processing (Worker), using IndexedDB for local storage and CRDT-lite protocol for conflict-free cloud synchronization (Vercel KV).
 - Phase 3: Intelligence (Feedback): An analysis engine evaluates user data to generate personalized behavioral insights, injecting this context back into the experience to create a continuous engagement loop.</span>
 
@@ -565,7 +565,7 @@ Four free ceilings operate at once. The app's practical limit is the **lowest** 
 
 <span style="font-size: 0.8em;">This diagram details the high-level system architecture and communication flow between external services:
 
-- Client (Askesis PWA): The React-based interface handling daily user interactions, local state management and request initiations.
+- Client (Askesis PWA): The interface built in pure TypeScript, using native DOM and no UI framework, handling daily user interactions, local state management and request initiations.
 - Serverless Backend (Vercel API): Acts as a secure intermediary layer. It manages state synchronization and serves as an "AI Proxy," protecting API keys and validating requests before routing them to the language model.
 - AI Engine (Google Gemini API): The analytical brain behind the app, receiving filtered data from the backend to process reflections and generate personalized insights.
 - Notifications (OneSignal): Independent messaging service that registers the PWA and delivers the push that wakes the device. It carries only a generic text, identical for everyone: the real reminder is assembled by the Service Worker, reading pending habits and the day's quote straight from local IndexedDB.</span>
@@ -908,7 +908,7 @@ The answer was to separate **trigger** from **content**:
 └────────────────────────────────────────────────────────┘
 ```
 
-**What the server learns: nothing.** It sends the same message to everyone and never knows how many habits you have, which ones, or what the notification ended up saying. The name "Sustenance" and the day's quote exist only on your device.
+**What the server learns about habits from this generic push: none of the content.** It sends the same message to everyone and does not receive how many habits you have, which ones, or what the notification ended up saying; delivery providers may still process metadata needed to send it. The name "Sustenance" and the day's quote exist only on your device.
 
 **Why a push service is indispensable.** With the app closed, the only thing that can wake your code is a message from the network — the operating system is what listens, not the app. Local scheduling does not exist: the Notification Triggers API was discontinued by Chrome, and Service Worker timers die in ~30 seconds. OneSignal fits exactly there, as transport, not as owner of the content.
 
@@ -928,7 +928,7 @@ The quote is the same adaptation the stoic card shows in the app, picked by the 
 
 <br>
 
-Askesis implements end-to-end encryption so that **the server never knows your data**:
+Askesis implements end-to-end encryption so that **the sync server stores ciphertext and does not receive the key needed to read habit content**; this does not eliminate operational metadata or content you choose to send to AI features:
 <br>
 
 **🔐 AES-GCM ENCRYPTION FLOW (256-BIT)**
@@ -1141,7 +1141,7 @@ The vision for Askesis is to expand its native presence while maintaining the un
 
 **Q: Is my data really private?**
 
-A: Yes. By default, all data is stored locally on your device via IndexedDB. If you opt for sync, end-to-end encryption (AES-GCM) is applied, and **even the server has no access to your sync password**. Only encrypted data travels over the network.
+A: By default, data is stored locally on your device via IndexedDB. If you opt for sync, end-to-end encryption (AES-GCM) is applied and the server stores ciphertext without receiving your sync key. Optional AI features may receive content you submit for analysis, and providers may process operational metadata.
 
 **Q: Can I lose my data if I change phones?**
 
@@ -1153,11 +1153,11 @@ A: Changes are queued locally. When you reconnect to the internet, all pendings 
 
 **Q: Does AI (Google Gemini) see my data?**
 
-A: No. Gemini receives only:
+A: It does not receive your complete habit history. When you use the AI feature, Gemini may receive:
 
-- Notes you added (totally optional)
-- Generalized context (Stoic themes, not personal data)
-- It has no access to dates, history or identifiers
+- Notes you added and choose to include in the analysis (they may contain personal data if you write it there)
+- Generalized context (Stoic themes)
+- Askesis does not intentionally send dates, complete history, or identifiers in that context; the provider may still process operational request metadata
 
 **Q: Can I use Askesis on multiple devices?**
 
@@ -1165,7 +1165,7 @@ A: Yes! Each device uses the same **Sync Key** to keep data in sync. Phone, tabl
 
 **Q: What if I forget my Sync Key?**
 
-A: Unfortunately, you **cannot recover it** (this is by design — ensures even the server doesn't have it). But your local data doesn't get lost. You can:
+A: Unfortunately, you **cannot recover it** (this is by design — the server does not store a recoverable copy of it). But your local data doesn't get lost. You can:
 
 1. Continue using Askesis on that device only
 2. Generate a new key and start a new sync
