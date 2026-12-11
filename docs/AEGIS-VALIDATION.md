@@ -10,7 +10,7 @@ npx aegis status
 npx aegis brief "<demanda>"
 ```
 
-O pin é `github:farifran/aegis-kiss#604b43f139428299417c435af194cb077c0b455a`
+O pin é `github:farifran/aegis-kiss#2bc97ab3d4457951c50a21c37cc8ec875ed9003d`
 (pacote ainda não publicado no npm). O adaptador OpenCode ficou em
 `.opencode/plugins/aegis-brief.mjs` (shim para o pacote instalado).
 
@@ -53,10 +53,12 @@ removida; o produto é o repositório inteiro, menos protegidos,
 - "corrigir cálculo de streak de hábitos" → `CANDIDATES`,
   alvo `services/selectors.ts` + teste relacionado. Bom, como antes.
 - "adicionar novo hábito ao catálogo com tradução nos três idiomas" →
-  `CANDIDATES`, alvo `render/progression.ts`, com `render.ts` e
-  `state.ts` (raiz) entre as dependências. `locales/` já está dentro da
-  fronteira, mas os JSON de tradução ainda não são selecionados pelo
-  Discovery — limitação restante de seleção, não de fronteira.
+  `CANDIDATES`, incluindo `locales/pt.json` e `render.ts`, com
+  `locales/es.json`, `render/progression.ts` e `i18n.ts` entre os
+  próximos candidatos. Antes da correção no Aegis (`2bc97ab`), os JSON
+  de `locales/` não eram selecionados: o filtro de candidatos só
+  liberava assets com as palavras literais locale/i18n/css, e
+  "tradução/idiomas" descartava os JSON antes do scoring.
 - "corrigir sincronização criptografada quando o dispositivo volta
   online" → `UNKNOWN` honesto, mapa topográfico de 84 arquivos
   incluindo raiz (`index.tsx`, `i18n.ts`, `constants.ts`).
