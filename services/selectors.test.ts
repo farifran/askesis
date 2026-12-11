@@ -208,6 +208,17 @@ describe('🔍 Seletores de Dados (selectors.ts)', () => {
             const habit = createHabitWithSchedule({ name: 'Test' });
             expect(calculateHabitStreak(habit, 'invalid-date')).toBe(0);
         });
+
+        it('AC-1 deve retornar 0 quando a data final é anterior à criação do hábito', () => {
+            const habit = createHabitWithSchedule({ name: 'Futuro', startDate: '2025-01-10' });
+            expect(calculateHabitStreak(habit, '2025-01-05')).toBe(0);
+        });
+
+        it('AC-2 deve retornar 1 no dia da criação quando o hábito está feito', () => {
+            const habit = createHabitWithSchedule({ name: 'Estreia', startDate: '2025-01-10' });
+            HabitService.setStatus(habit.id, '2025-01-10', 'Morning', HABIT_STATE.DONE);
+            expect(calculateHabitStreak(habit, '2025-01-10')).toBe(1);
+        });
     });
 
     describe('getActiveHabitsForDate', () => {
