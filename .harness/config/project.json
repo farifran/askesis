@@ -1,0 +1,69 @@
+{
+  "sourceRoots": [
+    "api",
+    "boot",
+    "contracts",
+    "data",
+    "listeners",
+    "render",
+    "services",
+    "tests",
+    "types"
+  ],
+  "protectedPaths": [
+    "package.json",
+    "package-lock.json",
+    "vercel.json",
+    "eslint.config.mjs",
+    "vitest.config.ts",
+    "vitest.setup.ts",
+    "tsconfig.json",
+    "tsconfig.app.json",
+    "tsconfig.test.json",
+    "build.js",
+    "scripts/",
+    ".github/"
+  ],
+  "typecheckCommand": [
+    "npm",
+    "run",
+    "typecheck"
+  ],
+  "lintCommand": [
+    "npx",
+    "eslint",
+    "--config",
+    "eslint.config.mjs",
+    "."
+  ],
+  "testCommand": [
+    "npx",
+    "vitest",
+    "run",
+    "--reporter=dot",
+    "--silent"
+  ],
+  "extraChecks": [
+    {
+      "name": "guardrail:security-html",
+      "command": [
+        "node",
+        "scripts/guardrail-security-html.js"
+      ]
+    },
+    {
+      "name": "guardrail:locales",
+      "command": [
+        "node",
+        "scripts/guardrail-locales-parity.js"
+      ]
+    },
+    {
+      "name": "guardrail:sw-manifest",
+      "command": [
+        "node",
+        "scripts/check-sw-manifest.js"
+      ]
+    }
+  ]
+}
