@@ -109,8 +109,16 @@ self.onmessage = async (e: MessageEvent<WorkerTaskMessage>) => {
         switch (type) {
             case 'encrypt': result = await encrypt(payload, key!); break;
             case 'encrypt-json': result = await encryptJson(String(payload || ''), key!); break;
-            case 'decrypt': result = await decrypt(payload, key!); break;
-            case 'decrypt-with-hash': result = await decryptWithHash(payload, key!); break;
+            case 'decrypt': {
+                if (typeof key !== 'string' || key.length === 0) throw new Error('Missing encryption key');
+                result = await decrypt(typeof payload === 'string' ? payload : '', key);
+                break;
+            }
+            case 'decrypt-with-hash': {
+                if (typeof key !== 'string' || key.length === 0) throw new Error('Missing encryption key');
+                result = await decryptWithHash(typeof payload === 'string' ? payload : '', key);
+                break;
+            }
             case 'build-ai-prompt': result = buildAiPrompt(payload); break;
             case 'build-quote-analysis-prompt': result = buildAiQuoteAnalysisPrompt(payload); break;
             case 'archive': result = await processArchiving(payload); break;

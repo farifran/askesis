@@ -21,15 +21,15 @@ export type WorkerTaskType =
 export type WorkerTaskMessage = {
     id: string;
     type: WorkerTaskType;
-    payload: any;
+    payload: unknown;
     key?: string;
 };
 
 export type WorkerResponseMessage =
-    | { id: string; status: 'success'; result: any }
+    | { id: string; status: 'success'; result: unknown }
     | { id: string; status: 'error'; error: string };
 
 export type WorkerDecryptWithHashResult = {
-    value: any;
+    value: unknown;
     hash: string;
 };

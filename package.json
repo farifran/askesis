@@ -52,7 +52,7 @@
     "brace-expansion": ">=2.1.7"
   },
   "devDependencies": {
-    "@farifran/aegis": "github:farifran/aegis-kiss#2bc97ab3d4457951c50a21c37cc8ec875ed9003d",
+    "@farifran/aegis": "github:farifran/aegis-kiss#bd77068d9e3044a36229ca61b60f71408d8e9478",
     "@types/node": "^24.12.2",
     "@vitest/coverage-v8": "^4.1.2",
     "@vitest/ui": "^4.1.2",

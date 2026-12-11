@@ -14,8 +14,8 @@ import { type WorkerTaskType, type WorkerTaskMessage, type WorkerResponseMessage
 export type { WorkerTaskType, WorkerTaskMessage };
 
 type PendingCallback = {
-    resolve: (val: any) => void;
-    reject: (err: any) => void;
+    resolve: (val: unknown) => void;
+    reject: (err: unknown) => void;
     timeoutId: number;
 };
 
@@ -46,17 +46,16 @@ function ensureWorker(workerUrl: string): Worker {
 
     syncWorker.onmessage = (e: MessageEvent) => {
         const data = e.data as WorkerResponseMessage | undefined;
-        const id = data && typeof (data as any).id === 'string' ? (data as any).id : null;
-        if (!id) return;
+        if (!data || typeof data.id !== 'string' || !data.id) return;
 
-        const cb = pending.get(id);
+        const cb = pending.get(data.id);
         if (!cb) return;
 
-        pending.delete(id);
+        pending.delete(data.id);
         clearTimeout(cb.timeoutId);
 
-        if ((data as any).status === 'success') cb.resolve((data as any).result);
-        else cb.reject(new Error(String((data as any).error || 'Worker error')));
+        if (data.status === 'success') cb.resolve(data.result);
+        else cb.reject(new Error(data.error || 'Worker error'));
     };
 
     syncWorker.onerror = (e) => {
@@ -69,7 +68,7 @@ function ensureWorker(workerUrl: string): Worker {
 
 export function runWorkerTask<T>(
     type: WorkerTaskType,
-    payload: any,
+    payload: unknown,
     options: { key?: string; timeoutMs: number; workerUrl?: string } = { timeoutMs: 0 }
 ): Promise<T> {
     const workerUrl = options.workerUrl || './sync-worker.js';
@@ -82,7 +81,9 @@ export function runWorkerTask<T>(
             resetWorker('Worker timeout');
         }, timeoutMs);
 
-        pending.set(id, { resolve, reject, timeoutId });
+        // A borda do worker é sem tipo (postMessage): o genérico T é a
+        // asserção do chamador sobre o resultado, como já era antes.
+        pending.set(id, { resolve: (val) => resolve(val as T), reject, timeoutId });
 
         try {
             const worker = ensureWorker(workerUrl);
