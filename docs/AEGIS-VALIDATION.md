@@ -10,7 +10,7 @@ npx aegis status
 npx aegis brief "<demanda>"
 ```
 
-O pin é `github:farifran/aegis-kiss#676e681ddc7902b3fa1f08d1f001c8d45841fb9e`
+O pin é `github:farifran/aegis-kiss#604b43f139428299417c435af194cb077c0b455a`
 (pacote ainda não publicado no npm). O adaptador OpenCode ficou em
 `.opencode/plugins/aegis-brief.mjs` (shim para o pacote instalado).
 
@@ -25,28 +25,38 @@ O pin é `github:farifran/aegis-kiss#676e681ddc7902b3fa1f08d1f001c8d45841fb9e`
   aprovação humana, fronteiras modulares.
 - Segundo `init` idempotente: preservou config e ARCHITECTURE.md.
 
-## Achado real: layout sem `src/`
+## Achado real: layout sem `src/` — corrigido no Aegis
 
 O Askesis não tem `src/` — o código vive na raiz e em pastas como
-`services/`, `render/`, `listeners/`. O `init` assumiu `src/` mesmo
-inexistente: o primeiro brief retornou `NOT_APPLICABLE (empty_source)`
-com 0 arquivos, e o `status` avisou "Raiz(es) de produto ausente(s): src".
+`services/`, `render/`, `listeners/`. Na primeira instalação o `init`
+assumiu `src/` mesmo inexistente: o primeiro brief retornou
+`NOT_APPLICABLE (empty_source)` com 0 arquivos, e o `status` avisou
+"Raiz(es) de produto ausente(s): src". O contorno inicial foi listar
+manualmente as pastas em `sourceRoots`, deixando arquivos da raiz
+(`index.tsx`, `state.ts`, `locales/`) fora da fronteira.
 
-Correção manual nesta branch: `sourceRoots` em
-`.harness/config/project.json` lista as pastas reais
-(`api, boot, contracts, data, listeners, render, services, tests, types`)
-e a regra `PRODUCT-BOUNDARY` foi ajustada. Limitação restante: arquivos
-de código na raiz (`index.tsx`, `state.ts`, `locales/` etc.) ficam fora
-da fronteira do Aegis. A correção definitiva é o `init` detectar layout
-sem `src/` — trabalho futuro no Aegis, não nesta branch.
+A correção definitiva foi feita no repositório do Aegis
+(`aegis-kiss` `604b43f`): `sourceRoots: ["."]` válido em toda a cadeia e
+`init` detectando layout na raiz. Nesta branch a lista manual foi
+removida; o produto é o repositório inteiro, menos protegidos,
+`.harness`, `.opencode`, dependências e build. Verificado:
 
-## Briefs de demandas reais (após a correção)
+- `init --dry-run` detecta `sourceRoots: ["."]` sozinho; `init --yes`
+  idempotente, sem avisos de raiz (só recomenda o git hook).
+- `status`: 155 arquivos observados na raiz do repositório.
+- Guard: `.harness/config/project.json` negado
+  (`OUTSIDE_PRODUCT_ROOT`); `locales/pt.json` e `state.ts` dentro da
+  fronteira (negados só pelo selo de contrato desatualizado).
+
+## Briefs de demandas reais (raiz inteira)
 
 - "corrigir cálculo de streak de hábitos" → `CANDIDATES`,
-  alvo `services/selectors.ts` + teste relacionado. Bom.
+  alvo `services/selectors.ts` + teste relacionado. Bom, como antes.
 - "adicionar novo hábito ao catálogo com tradução nos três idiomas" →
-  `CANDIDATES` fraco (`render/progression.ts`); catálogo/locales ficaram
-  fora porque `locales/` não é raiz configurada.
+  `CANDIDATES`, alvo `render/progression.ts`, com `render.ts` e
+  `state.ts` (raiz) entre as dependências. `locales/` já está dentro da
+  fronteira, mas os JSON de tradução ainda não são selecionados pelo
+  Discovery — limitação restante de seleção, não de fronteira.
 - "corrigir sincronização criptografada quando o dispositivo volta
-  online" → `UNKNOWN` honesto, com `services/cloud.ts` entre os
-  considerados sem confiança suficiente.
+  online" → `UNKNOWN` honesto, mapa topográfico de 84 arquivos
+  incluindo raiz (`index.tsx`, `i18n.ts`, `constants.ts`).

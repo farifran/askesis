@@ -3,11 +3,11 @@ GUIA DE ESTRUTURA — ARCHITECTURE.md (comentários HTML são removidos pelo par
 Sintaxe: `- `ID-UPPER-KEBAB` [hard|default] [forbid: tok1, tok2]: regra objetiva`
 -->
 
-# Arquitetura do Produto — habit-tracker-ai-vercel (api/, boot/, contracts/, data/, listeners/, render/, services/, tests/, types/)
+# Arquitetura do Produto — habit-tracker-ai-vercel (repositório inteiro, sourceRoots: ["."])
 
 ## Regras
 
-- `PRODUCT-BOUNDARY` [hard]: Alterar apenas produto/testes nas raízes configuradas em .harness/config/project.json; nunca editar arquivos protegidos ou o harness sem exceção humana.
+- `PRODUCT-BOUNDARY` [hard]: O produto é o repositório inteiro (sourceRoots: ["."] em .harness/config/project.json); nunca editar arquivos protegidos, .harness ou dependências sem exceção humana.
 - `VANILLA-FIRST` [default]: JavaScript nativo sem frameworks UI externos; evitar novas dependências sem aprovação.
 - `NO-UNSAFE-HTML` [hard] [forbid: innerHTML, insertAdjacentHTML, createContextualFragment]: Proibido em sinks DOM de usuário/IA; usar sanitização explícita + `replaceChildren` ou `textContent`.
 - `GUARDRAILS-AND-PARITY` [hard]: Preservar paridade de locales, manifestos offline/SW e guardrails ativos sem desabilitá-los.
