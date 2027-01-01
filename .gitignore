@@ -9,3 +9,12 @@ coverage
 Thumbs.db
 
 .harness/runtime/
+
+# Adaptadores de ambiente agêntico: gerados localmente na instalação,
+# cada clone adapta ao seu ambiente; não commitar.
+.opencode/
+.cursor/
+.claude/
+.codex/
+.antigravity/
+.harness/local.json

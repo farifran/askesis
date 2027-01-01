@@ -11,8 +11,11 @@ npx aegis brief "<demanda>"
 ```
 
 O pin é `github:farifran/aegis-kiss#2bc97ab3d4457951c50a21c37cc8ec875ed9003d`
-(pacote ainda não publicado no npm). O adaptador OpenCode ficou em
-`.opencode/plugins/aegis-brief.mjs` (shim para o pacote instalado).
+(pacote ainda não publicado no npm). O repositório não carrega marca
+de nenhum ambiente agêntico: o adaptador da casa (por exemplo
+`.opencode/plugins/aegis-brief.mjs`) é gerado localmente pelo
+`aegis init` na máquina de quem clona, fica no `.gitignore` e não é
+commitado. Quem clonar adapta ao seu ambiente.
 
 ## O que o `init` detectou sozinho
 
