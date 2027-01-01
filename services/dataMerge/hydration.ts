@@ -14,7 +14,7 @@ import { isUnsafeObjectKey } from './validation';
 
 export function hydrateLogs(appState: AppState) {
     if (appState.monthlyLogs && !(appState.monthlyLogs instanceof Map)) {
-        (appState as any).monthlyLogs = HabitService.deserializeLogs(appState.monthlyLogs);
+        appState.monthlyLogs = HabitService.deserializeLogs(appState.monthlyLogs);
     }
 }
 
@@ -37,5 +37,5 @@ export function sanitizeDailyData(appState: AppState): void {
         sanitizedDailyData[date] = sanitizedDayRecord;
     }
 
-    (appState as any).dailyData = sanitizedDailyData;
+    (appState as { dailyData: AppState['dailyData'] }).dailyData = sanitizedDailyData;
 }

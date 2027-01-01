@@ -11,6 +11,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { APP_VERSION, state } from '../state';
+import type { AppState } from '../state';
 import { clearTestState } from '../tests/test-utils';
 
 vi.mock('../render', () => ({
@@ -53,7 +54,7 @@ function estadoDaNuvem(version: number) {
         aiDailyCount: 0,
         aiQuotaDate: '2026-01-01',
         lastAIContextHash: null
-    } as any;
+    } as unknown as AppState;
 }
 
 describe('🛟 Recuperação de migração no boot', () => {
@@ -63,7 +64,7 @@ describe('🛟 Recuperação de migração no boot', () => {
     });
 
     it('hidrata normalmente quando não há nada a migrar', async () => {
-        vi.mocked(migrateState).mockImplementation((s: any) => s);
+        vi.mocked(migrateState).mockImplementation((s) => s as AppState);
 
         const resultado = await loadState(estadoDaNuvem(APP_VERSION));
 
@@ -75,9 +76,10 @@ describe('🛟 Recuperação de migração no boot', () => {
     it('devolve o estado anterior quando a migração estoura sem upgrade de schema', async () => {
         // Mutação parcial antes do erro: é o cenário que a cópia em memória
         // existe para desfazer. Hidratar o objeto meio mutado apagaria hábitos.
-        vi.mocked(migrateState).mockImplementation((s: any) => {
-            s.habits = [];
-            s.monthlyLogs = new Map();
+        vi.mocked(migrateState).mockImplementation((s) => {
+            const mutavel = s as { habits: unknown[]; monthlyLogs: Map<string, bigint> };
+            mutavel.habits = [];
+            mutavel.monthlyLogs = new Map();
             throw new Error('sanitização falhou');
         });
 
@@ -94,7 +96,7 @@ describe('🛟 Recuperação de migração no boot', () => {
         // chave, não Map. Hidratar isso direto deixaria o HabitService com um
         // objeto simples onde ele chama `.get`/`.set` — histórico invisível.
         const bruto = estadoDaNuvem(APP_VERSION);
-        bruto.monthlyLogs = { 'h1_2026-01': '0x7' } as any;
+        bruto.monthlyLogs = { 'h1_2026-01': '0x7' } as unknown as Map<string, bigint>;
 
         vi.mocked(migrateState).mockImplementation(() => { throw new Error('sanitização falhou'); });
 

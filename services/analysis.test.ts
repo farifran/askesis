@@ -79,7 +79,7 @@ describe('🧠 Análise diária IA (analysis.ts)', () => {
             });
             addTestNote(habitId, '2026-02-13', 'Morning', 'Minha primeira nota de diário.');
 
-            vi.mocked(runWorkerTask).mockResolvedValue({ prompt: 'p', systemInstruction: 's' } as any);
+            vi.mocked(runWorkerTask).mockResolvedValue({ prompt: 'p', systemInstruction: 's' } as unknown as Awaited<ReturnType<typeof runWorkerTask>>);
             vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({
                 analysis: { determined_level: 2 },
                 relevant_themes: ['disciplina']
@@ -88,7 +88,8 @@ describe('🧠 Análise diária IA (analysis.ts)', () => {
             await checkAndAnalyzeDayContext('2026-02-13');
 
             expect(runWorkerTask).toHaveBeenCalledTimes(1);
-            const [, payload] = vi.mocked(runWorkerTask).mock.calls[0];
+            const [, payloadBruto] = vi.mocked(runWorkerTask).mock.calls[0];
+            const payload = payloadBruto as { dataContext: { firstEntry: boolean; daysBeforeTargetWithNotes: number }; habitModes: string };
             expect(payload.dataContext.firstEntry).toBe(true);
             expect(payload.habitModes).toContain('[mode=');
         });
@@ -108,7 +109,7 @@ describe('🧠 Análise diária IA (analysis.ts)', () => {
             addTestNote(habitId, '2026-02-10', 'Morning', 'Nota antiga.');
             addTestNote(habitId, '2026-02-13', 'Morning', 'Nota de hoje.');
 
-            vi.mocked(runWorkerTask).mockResolvedValue({ prompt: 'p', systemInstruction: 's' } as any);
+            vi.mocked(runWorkerTask).mockResolvedValue({ prompt: 'p', systemInstruction: 's' } as unknown as Awaited<ReturnType<typeof runWorkerTask>>);
             vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify({
                 analysis: { determined_level: 2 },
                 relevant_themes: ['disciplina']
@@ -117,7 +118,8 @@ describe('🧠 Análise diária IA (analysis.ts)', () => {
             await checkAndAnalyzeDayContext('2026-02-13');
 
             expect(runWorkerTask).toHaveBeenCalledTimes(1);
-            const [, payload] = vi.mocked(runWorkerTask).mock.calls[0];
+            const [, payloadBruto] = vi.mocked(runWorkerTask).mock.calls[0];
+            const payload = payloadBruto as { dataContext: { firstEntry: boolean; daysBeforeTargetWithNotes: number }; habitModes: string };
             expect(payload.dataContext.firstEntry).toBe(false);
             expect(payload.dataContext.daysBeforeTargetWithNotes).toBe(1);
         });

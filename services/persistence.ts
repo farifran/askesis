@@ -128,7 +128,7 @@ async function saveSplitState(main: AppState, cards?: NotificationCard[]): Promi
         const logs = main.monthlyLogs;
         const jsonState = { ...main };
         // Remove logs do objeto principal para não duplicar no armazenamento
-        delete (jsonState as any).monthlyLogs;
+        delete (jsonState as Partial<AppState>).monthlyLogs;
 
         store.put(jsonState, STATE_JSON_KEY);
 
@@ -335,7 +335,7 @@ export const persistStateLocally = async (data: AppState) => {
 
 export async function loadState(cloudState?: AppState): Promise<AppState | null> {
     let mainState = cloudState;
-    let binaryLogsData: any;
+    let binaryLogsData: unknown;
 
     // 1. Load from IDB if no Cloud State provided
     if (!mainState) {
@@ -366,7 +366,7 @@ export async function loadState(cloudState?: AppState): Promise<AppState | null>
         // Se a migração rodar num objeto sem logs, ela pode assumir que é um estado novo 
         // e ignorar a atualização necessária dos bitmasks (ex: v8 -> v9), corrompendo os dados.
         if (binaryLogsData && !mainState.monthlyLogs) {
-            (mainState as any).monthlyLogs = binaryLogsData;
+            mainState.monthlyLogs = binaryLogsData as AppState['monthlyLogs'];
         }
 
         // 3. Migrate State (Handles Schema Upgrades & Bitmask Expansion)
@@ -426,7 +426,7 @@ export async function loadState(cloudState?: AppState): Promise<AppState | null>
         state.pendingConsolidationHabitIds = [...(migrated.pendingConsolidationHabitIds || [])];
         state.hasOnboarded = migrated.hasOnboarded ?? true;
         state.quests = [...(migrated.quests || [])];
-        state.syncLogs = (migrated.syncLogs || []).map((log: any) => ({
+        state.syncLogs = (migrated.syncLogs || []).map((log) => ({
             time: log.time,
             msg: log.msg,
             type: log.type

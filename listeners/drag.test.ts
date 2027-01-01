@@ -47,7 +47,7 @@ describe('listeners/drag.ts', () => {
   beforeEach(() => {
     clearTestState();
     vi.clearAllMocks();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     document.body.className = '';
 
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
@@ -57,7 +57,7 @@ describe('listeners/drag.ts', () => {
   afterEach(() => {
     window.dispatchEvent(new Event('pointercancel'));
     vi.restoreAllMocks();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     document.body.className = '';
   });
 

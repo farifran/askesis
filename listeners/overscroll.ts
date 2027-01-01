@@ -17,11 +17,13 @@ const SCALE_FACTOR = 0.35; // reduz impacto do delta do gesto
 const TRANSITION_MS = 220; // duração da transição de retorno
 const TRANSITION_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
+const _overscrollAttached = new WeakSet<HTMLElement>();
+
 export function setupOverscroll(container: HTMLElement) {
     if (!container) return;
 
     // Idempotency: don't attach twice
-    if ((container as any).__overscroll_attached) return;
+    if (_overscrollAttached.has(container)) return;
 
     // Use direct children as transform targets (avoid DOM rewrap that would break flex layout)
     const targets = Array.from(container.children).filter((n): n is HTMLElement => n.nodeType === 1);
@@ -47,7 +49,7 @@ export function setupOverscroll(container: HTMLElement) {
     let pendingTransition = false;
     let rafId: number | null = null;
     let queuedOffset: number | null = null;
-    const hasTypedOM = typeof window !== 'undefined' && !!(window.CSS && (window as any).CSSTranslate && (CSS as any).px);
+    const hasTypedOM = typeof window !== 'undefined' && !!(window.CSS && window.CSSTranslate && CSS.px);
 
     function commitOffset() {
         rafId = null;
@@ -57,7 +59,7 @@ export function setupOverscroll(container: HTMLElement) {
         for (const t of targets) {
             if (hasTypedOM && t.attributeStyleMap) {
                 try {
-                    t.attributeStyleMap.set('transform', new (window as any).CSSTranslate!(CSS.px(0), CSS.px(val)));
+                    t.attributeStyleMap.set('transform', new window.CSSTranslate!(CSS.px(0), CSS.px(val)));
                 } catch (_) {
                     t.style.transform = `translateY(${val}px)`;
                 }
@@ -227,7 +229,7 @@ export function setupOverscroll(container: HTMLElement) {
     // wheel needs to be non-passive to call preventDefault
     container.addEventListener('wheel', _onWheel as EventListener, { passive: false });
     // mark attached
-    try { (container as any).__overscroll_attached = true; } catch (_) {}
+    try { _overscrollAttached.add(container); } catch (_) {}
 }
 
 // Export only named to avoid unused default export

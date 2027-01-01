@@ -101,7 +101,7 @@ function loadScript(src: string): Promise<void> {
         const fail = () => reject(new Error(`Failed to load ${src}`));
         const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
         if (existing) {
-            if ((existing as any)._loaded) return resolve();
+            if (existing.dataset.loaded) return resolve();
             existing.addEventListener('load', () => resolve(), { once: true });
             existing.addEventListener('error', fail, { once: true });
             return;
@@ -109,7 +109,7 @@ function loadScript(src: string): Promise<void> {
         const script = document.createElement('script');
         script.async = true;
         script.src = src;
-        script.addEventListener('load', () => { (script as any)._loaded = true; resolve(); }, { once: true });
+        script.addEventListener('load', () => { script.dataset.loaded = 'true'; resolve(); }, { once: true });
         script.addEventListener('error', fail, { once: true });
         document.head.appendChild(script);
     });

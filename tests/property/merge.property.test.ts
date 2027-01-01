@@ -15,7 +15,7 @@ describe('mergeHabitHistories property tests', () => {
       fc.property(fc.array(habitScheduleArb), fc.array(habitScheduleArb), (a, b) => {
         const aNorm = a.map(s => ({ ...s }));
         const bNorm = b.map(s => ({ ...s }));
-        const res = mergeHabitHistories(aNorm as any, bNorm as any);
+        const res = mergeHabitHistories(aNorm as Parameters<typeof mergeHabitHistories>[0], bNorm as Parameters<typeof mergeHabitHistories>[1]);
 
         // 1) Sorted ascending by startDate
         for (let i = 1; i < res.length; i++) {

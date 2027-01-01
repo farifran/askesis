@@ -88,7 +88,7 @@ async function readWorkspaceLocaleJson(langFile: string): Promise<string | null>
 
 // Happy DOM tenta resolver URLs relativas com base em http://localhost:3000.
 // Em testes, não queremos rede: servimos `locales/*.json` do disco.
-globalThis.fetch = vi.fn(async (input: any, init?: any) => {
+globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = tryParseUrl(input);
     if (url && url.pathname.startsWith('/locales/')) {
         const langFile = url.pathname.replace('/locales/', '');

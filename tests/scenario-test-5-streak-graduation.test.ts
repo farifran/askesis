@@ -13,6 +13,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { state, HABIT_STATE, Habit, STREAK_CONSOLIDATED } from '../state';
+import type { Frequency, TimeOfDay } from '../state';
 import { HabitService } from '../services/HabitService';
 import { calculateHabitStreak, shouldHabitAppearOnDate, clearSelectorInternalCaches } from '../services/selectors';
 import { clearTestState } from './test-utils';
@@ -23,8 +24,8 @@ import { generateUUID } from '../utils';
 function makeHabit(overrides: {
     name: string;
     startDate: string;
-    times?: string[];
-    frequency?: Record<string, unknown>;
+    times?: TimeOfDay[];
+    frequency?: Frequency;
     scheduleAnchor?: string;
 }): Habit {
     const habit: Habit = {
@@ -37,17 +38,17 @@ function makeHabit(overrides: {
             color: '#3498db',
             goal: { type: 'check' },
             name: overrides.name,
-            times: (overrides.times ?? ['Morning']) as any,
-            frequency: (overrides.frequency ?? { type: 'daily' }) as any,
+            times: overrides.times ?? ['Morning'],
+            frequency: overrides.frequency ?? { type: 'daily' },
         }]
     };
     state.habits.push(habit);
     return habit;
 }
 
-function markDone(habitId: string, date: string, times: string[] = ['Morning']) {
+function markDone(habitId: string, date: string, times: TimeOfDay[] = ['Morning']) {
     for (const time of times) {
-        HabitService.setStatus(habitId, date, time as any, HABIT_STATE.DONE);
+        HabitService.setStatus(habitId, date, time, HABIT_STATE.DONE);
     }
 }
 

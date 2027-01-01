@@ -1,10 +1,33 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mergeStates } from './dataMerge';
-import { AppState, HABIT_STATE } from '../state';
+import {
+    AppState, HABIT_STATE,
+    type Frequency, type Habit, type HabitGoal, type HabitMode,
+    type QuestRecord, type TimeOfDay
+} from '../state';
 import { HabitService } from './HabitService';
 import { logger } from '../utils';
 
 // Helper para criar estados falsos
+
+/**
+ * Visão mutável do estado para montar fixtures: no AppState real `habits`,
+ * `quests` e `dailyData` são readonly, mas os testes precisam atribuí-los.
+ */
+type TestState = Omit<AppState, 'habits' | 'quests' | 'dailyData'> & {
+    habits: Habit[];
+    quests: QuestRecord[];
+    dailyData: AppState['dailyData'];
+};
+
+/**
+ * Variantes que só existem nestes testes: um schedule propositalmente
+ * diferente do real (weekly/numeric) para forçar o caminho de confirmação
+ * do dedup. Na fronteira com o Habit real elas entram via cast unknown.
+ */
+type TestFrequency = Frequency | { type: 'weekly'; interval: number; weekdays: number[] };
+type TestGoal = HabitGoal | { type: 'numeric'; target: number; unit: string };
+
 /**
  * Hábito de teste com um único schedule. Os defaults cobrem o caso comum
  * (diário, meta de check, âncora igual à data de início), então cada teste
@@ -12,10 +35,10 @@ import { logger } from '../utils';
  */
 const makeHabit = (o: {
     id: string; name: string; date: string;
-    times: any; icon: string; color: string;
-    mode?: any; startDate?: string; scheduleAnchor?: string;
-    frequency?: any; goal?: any;
-}): any => ({
+    times: TimeOfDay[]; icon: string; color: string;
+    mode?: HabitMode; startDate?: string; scheduleAnchor?: string;
+    frequency?: TestFrequency; goal?: TestGoal;
+}): Habit => ({
     id: o.id,
     createdOn: o.date,
     scheduleHistory: [{
@@ -23,11 +46,11 @@ const makeHabit = (o: {
         name: o.name,
         ...(o.mode ? { mode: o.mode } : {}),
         times: o.times,
-        frequency: o.frequency ?? { type: 'daily' as const },
+        frequency: (o.frequency ?? { type: 'daily' as const }) as unknown as Frequency,
         scheduleAnchor: o.scheduleAnchor ?? o.startDate ?? o.date,
         icon: o.icon,
         color: o.color,
-        goal: o.goal ?? { type: 'check' as const }
+        goal: (o.goal ?? { type: 'check' as const }) as unknown as HabitGoal
     }]
 });
 
@@ -387,7 +410,7 @@ describe('🔥 NUCLEAR QA: Distributed Chaos (Split-Brain Scenarios)', () => {
         // Tentar merge com null (simulate invalid input)
         let result;
         try {
-            result = await mergeStates(validState, null as any);
+            result = await mergeStates(validState, null as unknown as AppState);
         } catch (e) {
             // Exceção esperada é aceitável
             expect(e).toBeDefined();
@@ -516,10 +539,10 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const incoming = createMockState(2000);
 
         // Local tem "Exercício" com ID 1
-        (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Exercício', date: '2024-01-01', times: ['Morning'] as any, icon: '🏃', color: '#FF0000' }) as any];
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Exercício', date: '2024-01-01', times: ['Morning'], icon: '🏃', color: '#FF0000' })];
 
         // Incoming tem "EXERCÍCIO" com ID 2 (different ID, same name after normalization)
-        (incoming as any).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'EXERCÍCIO', date: '2024-01-02', times: ['Afternoon'] as any, icon: '💪', color: '#0000FF' }) as any];
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'EXERCÍCIO', date: '2024-01-02', times: ['Afternoon'], icon: '💪', color: '#0000FF' })];
 
         const merged = await mergeStates(local, incoming, {
             onDedupCandidate: () => 'deduplicate'
@@ -543,24 +566,24 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const incoming = createMockState(2000);
 
         // Local tem "Meditação" DELETADO
-        (local as any).habits.push({
+        (local as unknown as TestState).habits.push({
             id: 'habit-1',
             createdOn: '2024-01-01',
             deletedOn: '2024-01-05',
             deletedName: 'Meditação',
             scheduleHistory: []
-        } as any);
+        });
 
         // Incoming tem "Meditação" ATIVO
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: 'Meditação',
             date: '2024-01-02',
-            times: ['Morning'] as any,
+            times: ['Morning'],
             icon: '🧘',
             color: '#00FF00',
             mode: 'scheduled'
-        }) as any];
+        })];
 
         const merged = await mergeStates(local, incoming, {
             onDedupCandidate: () => 'deduplicate'
@@ -585,34 +608,34 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const incoming = createMockState(2000);
 
         // Local tem "Leitura" (ID 1) com dados no dia 01
-        (local as any).habits = [...local.habits, makeHabit({
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Leitura',
             date: '2024-01-01',
-            times: ['Evening'] as any,
+            times: ['Evening'],
             icon: '📖',
             color: '#FF00FF',
             mode: 'scheduled'
-        }) as any];
+        })];
 
         local.dailyData['2024-01-01'] = {
             'habit-1': { instances: { Evening: { note: 'Read 30 pages' } } }
-        } as any;
+        } as unknown as AppState['dailyData'][string];
 
         // Incoming tem "LEITURA" (ID 2) com dados no dia 02
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: 'LEITURA',
             date: '2024-01-02',
-            times: ['Evening'] as any,
+            times: ['Evening'],
             icon: '📚',
             color: '#00FFFF',
             mode: 'scheduled'
-        }) as any];
+        })];
 
         incoming.dailyData['2024-01-02'] = {
             'habit-2': { instances: { Evening: { note: 'Read 40 pages' } } }
-        } as any;
+        } as unknown as AppState['dailyData'][string];
 
         const merged = await mergeStates(local, incoming, {
             onDedupCandidate: () => 'deduplicate'
@@ -634,9 +657,9 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(1000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Correr', date: '2024-01-01', times: ['Morning'] as any, icon: '🏃', color: '#FF0000' }) as any];
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Correr', date: '2024-01-01', times: ['Morning'], icon: '🏃', color: '#FF0000' })];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Nadar', date: '2024-01-02', times: ['Morning'] as any, icon: '🏊', color: '#0000FF' }) as any];
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Nadar', date: '2024-01-02', times: ['Morning'], icon: '🏊', color: '#0000FF' })];
 
         const merged = await mergeStates(local, incoming);
 
@@ -654,24 +677,24 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Exercicio',
             date: '2024-01-01',
-            times: ['Morning', 'Evening'] as any,
+            times: ['Morning', 'Evening'],
             icon: '🏃',
             color: '#FF0000'
-        }) as any];
+        })];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: '  exercício  ',
             date: '2024-01-02',
-            times: ['Evening', 'Morning'] as any,
+            times: ['Evening', 'Morning'],
             icon: '🏃',
             color: '#00FF00',
             startDate: '2024-01-01'
-        }) as any];
+        })];
 
         let promptCount = 0;
         const merged = await mergeStates(local, incoming, {
@@ -689,17 +712,17 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Hábito', date: '2024-01-01', times: ['Morning'] as any, icon: '🧩', color: '#222222' }) as any];
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Hábito', date: '2024-01-01', times: ['Morning'], icon: '🧩', color: '#222222' })];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: 'habito',
             date: '2024-01-02',
-            times: ['Morning'] as any,
+            times: ['Morning'],
             icon: '🧩',
             color: '#333333',
             startDate: '2024-01-01'
-        }) as any];
+        })];
 
         let promptCount = 0;
         const merged = await mergeStates(local, incoming, {
@@ -717,37 +740,37 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Leitura',
             date: '2024-01-01',
-            times: ['Morning'] as any,
+            times: ['Morning'],
             icon: '📖',
             color: '#444444',
             mode: 'scheduled'
-        }) as any];
+        })];
 
-        (incoming as any).habits = [...incoming.habits,
+        (incoming as unknown as TestState).habits = [...incoming.habits,
             makeHabit({
             id: 'habit-2',
             name: 'LEITURA',
             date: '2024-01-02',
-            times: ['Evening'] as any, // Diferente -> vai precisar confirmar,
+            times: ['Evening'], // Diferente -> vai precisar confirmar,
             icon: '📚',
             color: '#555555',
             mode: 'scheduled',
             frequency: { type: 'weekly' as const, interval: 1, weekdays: [1, 3, 5] }, // Diferente
-        }) as any,
+        }),
             makeHabit({
             id: 'habit-3',
             name: 'leitura',
             date: '2024-01-03',
-            times: ['Afternoon'] as any, // Diferente,
+            times: ['Afternoon'], // Diferente,
             icon: '📘',
             color: '#666666',
             mode: 'scheduled',
             goal: { type: 'numeric' as const, target: 30, unit: 'páginas' }
-        }) as any
+        })
         ];
 
         let promptCount = 0;
@@ -769,26 +792,26 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Exercício',
             date: '2024-01-01',
-            times: ['Morning'] as any,
+            times: ['Morning'],
             icon: '🏃',
             color: '#FF0000',
             mode: 'scheduled'
-        }) as any];
+        })];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: 'Exercícios',
             date: '2024-01-02',
-            times: ['Morning'] as any,
+            times: ['Morning'],
             icon: '🏃',
             color: '#FF0000',
             startDate: '2024-01-01',
             mode: 'scheduled'
-        }) as any];
+        })];
 
         const merged = await mergeStates(local, incoming, {
             onDedupCandidate: () => 'deduplicate'
@@ -803,17 +826,17 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Corrida', date: '2024-01-01', times: ['Morning'] as any, icon: '🏃', color: '#FF0000' }) as any];
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Corrida', date: '2024-01-01', times: ['Morning'], icon: '🏃', color: '#FF0000' })];
 
         local.dailyData['2024-01-15'] = {
             'habit-1': { instances: { Morning: { note: 'Corrida antiga' } } }
-        } as any;
+        } as unknown as AppState['dailyData'][string];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Corrida', date: '2024-06-01', times: ['Morning'] as any, icon: '🏃', color: '#00FF00' }) as any];
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Corrida', date: '2024-06-01', times: ['Morning'], icon: '🏃', color: '#00FF00' })];
 
         incoming.dailyData['2024-06-15'] = {
             'habit-2': { instances: { Morning: { note: 'Corrida nova' } } }
-        } as any;
+        } as unknown as AppState['dailyData'][string];
 
         let promptCount = 0;
         const merged = await mergeStates(local, incoming, {
@@ -832,7 +855,7 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, {
+        (local as unknown as TestState).habits = [...local.habits, {
             id: 'habit-1',
             createdOn: '2024-01-01',
             deletedOn: '2024-03-01',
@@ -840,7 +863,7 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
                 {
                     startDate: '2024-01-01',
                     name: 'Meditação',
-                    times: ['Morning'] as any,
+                    times: ['Morning'],
                     frequency: { type: 'daily' as const },
                     scheduleAnchor: '2024-01-01',
                     icon: '🧘',
@@ -848,9 +871,9 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
                     goal: { type: 'check' as const }
                 }
             ]
-        } as any];
+        }];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Meditação', date: '2024-06-01', times: ['Morning'] as any, icon: '🧘', color: '#00FFFF' }) as any];
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({ id: 'habit-2', name: 'Meditação', date: '2024-06-01', times: ['Morning'], icon: '🧘', color: '#00FFFF' })];
 
         let promptCount = 0;
         const merged = await mergeStates(local, incoming, {
@@ -869,17 +892,17 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
         const local = createMockState(3000);
         const incoming = createMockState(2000);
 
-        (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Leitura', date: '2024-01-05', times: ['Evening'] as any, icon: '📖', color: '#FF0000' }) as any];
+        (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Leitura', date: '2024-01-05', times: ['Evening'], icon: '📖', color: '#FF0000' })];
 
-        (incoming as any).habits = [...incoming.habits, makeHabit({
+        (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-2',
             name: 'Leitura',
             date: '2024-01-01',
-            times: ['Evening'] as any,
+            times: ['Evening'],
             icon: '📖',
             color: '#FF0000',
             startDate: '2024-01-05'
-        }) as any];
+        })];
 
         const merged = await mergeStates(local, incoming, {
             onDedupCandidate: () => 'deduplicate'
@@ -899,24 +922,24 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             const incoming = createMockState(2000);
 
             // Local: hábito com times duplicados (corrupção de dados)
-            (local as any).habits = [...local.habits, makeHabit({
+            (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Exercício',
             date: '2024-01-01',
-            times: ['Morning', 'Afternoon', 'Morning', 'Evening'] as any, // DUPLICATA!,
+            times: ['Morning', 'Afternoon', 'Morning', 'Evening'], // DUPLICATA!,
             icon: '🏃',
             color: '#FF0000'
-        }) as any];
+        })];
 
             // Incoming: mesmo hábito com times corretos
-            (incoming as any).habits = [...incoming.habits, makeHabit({
+            (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-1',
             name: 'Exercício',
             date: '2024-01-01',
-            times: ['Morning', 'Afternoon', 'Evening'] as any,
+            times: ['Morning', 'Afternoon', 'Evening'],
             icon: '🏃',
             color: '#FF0000'
-        }) as any];
+        })];
 
             const merged = await mergeStates(local, incoming);
 
@@ -934,24 +957,24 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             const incoming = createMockState(2000);
 
             // Local: ['Morning', 'Evening']
-            (local as any).habits = [...local.habits, makeHabit({
+            (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-1',
             name: 'Meditação',
             date: '2024-01-01',
-            times: ['Morning', 'Evening'] as any,
+            times: ['Morning', 'Evening'],
             icon: '🧘',
             color: '#FF00FF'
-        }) as any];
+        })];
 
             // Incoming (mais recente): ['Evening', 'Morning', 'Afternoon']
-            (incoming as any).habits = [...incoming.habits, makeHabit({
+            (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-1',
             name: 'Meditação',
             date: '2024-01-01',
-            times: ['Evening', 'Morning', 'Afternoon'] as any,
+            times: ['Evening', 'Morning', 'Afternoon'],
             icon: '🧘',
             color: '#FF00FF'
-        }) as any];
+        })];
 
             const merged = await mergeStates(local, incoming);
 
@@ -971,17 +994,17 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             const incoming = createMockState(2000);
 
             // Local: versão antiga do hábito com 2 times
-            (local as any).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Yoga', date: '2024-01-01', times: ['Morning'] as any, icon: '🧘', color: '#00FF00' }) as any];
+            (local as unknown as TestState).habits = [...local.habits, makeHabit({ id: 'habit-1', name: 'Yoga', date: '2024-01-01', times: ['Morning'], icon: '🧘', color: '#00FF00' })];
 
             // Incoming: versão mais recente (com atualização), mas times potencialmente duplicados de bug anterior
-            (incoming as any).habits = [...incoming.habits, {
+            (incoming as unknown as TestState).habits = [...incoming.habits, {
                 id: 'habit-1',
                 createdOn: '2024-01-01',
                 scheduleHistory: [
                     {
                         startDate: '2024-01-01',
                         name: 'Yoga',
-                        times: ['Morning', 'Evening'] as any,
+                        times: ['Morning', 'Evening'],
                         frequency: { type: 'daily' as const },
                         scheduleAnchor: '2024-01-01',
                         icon: '🧘',
@@ -991,7 +1014,7 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
                     {
                         startDate: '2024-01-15',
                         name: 'Yoga (Updated)',
-                        times: ['Evening', 'Evening', 'Morning'] as any, // DUPLICATA do Evening!
+                        times: ['Evening', 'Evening', 'Morning'], // DUPLICATA do Evening!
                         frequency: { type: 'daily' as const },
                         scheduleAnchor: '2024-01-15',
                         icon: '🧘',
@@ -999,7 +1022,7 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
                         goal: { type: 'check' as const }
                     }
                 ]
-            } as any];
+            }];
 
             const merged = await mergeStates(local, incoming);
 
@@ -1019,26 +1042,26 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             const local = createMockState(1000);
             const incoming = createMockState(2000);
 
-            (local as any).habits = [...local.habits, makeHabit({
+            (local as unknown as TestState).habits = [...local.habits, makeHabit({
             id: 'habit-att',
             name: 'Discernimento',
             date: '2024-01-01',
-            times: ['Morning', 'Evening'] as any,
+            times: ['Morning', 'Evening'],
             icon: '🧠',
             color: '#f1c40f',
             mode: 'attitudinal'
-        }) as any];
+        })];
 
-            (incoming as any).habits = [...incoming.habits, makeHabit({
+            (incoming as unknown as TestState).habits = [...incoming.habits, makeHabit({
             id: 'habit-att',
             name: 'Discernimento',
             date: '2024-01-01',
-            times: ['Evening', 'Morning', 'Afternoon'] as any,
+            times: ['Evening', 'Morning', 'Afternoon'],
             icon: '🧠',
             color: '#f1c40f',
             mode: 'attitudinal',
             frequency: { type: 'interval' as const, amount: 2, unit: 'days' as const }
-        }) as any];
+        })];
 
             const merged = await mergeStates(local, incoming);
             const entry = merged.habits[0].scheduleHistory[0];
@@ -1051,17 +1074,17 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
     });
 
     describe('🎯 Objetivos secundários', () => {
-        const quest = (o: Partial<{ id: string; startedOn: string; days: string[]; attemptFrom: string; completedOn: string; abandonedOn: string }>) => ({
+        const quest = (o: Partial<{ id: string; startedOn: string; days: string[]; attemptFrom: string; completedOn: string; abandonedOn: string }>): QuestRecord => ({
             id: 'sunrise', startedOn: '2026-01-01', days: [], ...o
         });
 
-        const mergeQuestStates = async (mine: any[], theirs: any[]) => {
+        const mergeQuestStates = async (mine: QuestRecord[], theirs: QuestRecord[]): Promise<QuestRecord[]> => {
             const local = createMockState(1000);
             const incoming = createMockState(2000);
-            (local as any).quests = mine;
-            (incoming as any).quests = theirs;
+            (local as unknown as TestState).quests = mine;
+            (incoming as unknown as TestState).quests = theirs;
             const merged = await mergeStates(local, incoming);
-            return (merged as any).quests as any[];
+            return merged.quests;
         };
 
         it('não devolve o objeto de notas por referência', async () => {
@@ -1078,7 +1101,7 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             expect(quests[0].notes).toEqual(minhasNotas);
             expect(quests[0].notes).not.toBe(minhasNotas);
 
-            delete quests[0].notes['2026-01-02'];
+            delete quests[0].notes!['2026-01-02'];
             expect(minhasNotas['2026-01-02']).toBe('custou');
         });
 
@@ -1129,18 +1152,18 @@ describe('🔗 Deduplication by Name (Habit Name Collision Prevention)', () => {
             const local = createMockState(1000);
             const incoming = createMockState(2000);
 
-            (incoming as any).dailyData = Object.create(null);
+            (incoming as unknown as TestState).dailyData = Object.create(null);
             incoming.dailyData['__proto__'] = {
                 hacked: { instances: { Morning: { note: 'polluted' } } }
-            } as any;
+            } as unknown as AppState['dailyData'][string];
             incoming.dailyData['2024-01-10'] = {
                 'habit-safe': { instances: { Morning: { note: 'safe' } } }
-            } as any;
+            } as unknown as AppState['dailyData'][string];
 
             const merged = await mergeStates(local, incoming);
 
             expect(Object.prototype.hasOwnProperty.call(merged.dailyData, '__proto__')).toBe(false);
-            expect((merged.dailyData as any).hacked).toBeUndefined();
+            expect((merged.dailyData as unknown as Record<string, unknown>).hacked).toBeUndefined();
             expect(merged.dailyData['2024-01-10']).toBeDefined();
             expect(merged.dailyData['2024-01-10']['habit-safe'].instances.Morning?.note).toBe('safe');
         });

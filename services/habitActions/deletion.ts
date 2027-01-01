@@ -9,6 +9,7 @@
  */
 
 import { state } from '../../state';
+import type { HabitDailyInfo } from '../../state';
 import { getSafeDate, logger, toUTCIsoDateString, addDays, parseUTCIsoDate, getTodayUTCIso, triggerHaptic } from '../../utils';
 import { ARCHIVE_IDLE_FALLBACK_MS, ARCHIVE_DAYS_THRESHOLD } from '../../constants';
 import { showConfirmationModal } from '../../render';
@@ -47,7 +48,7 @@ const _applyHabitDeletion = async () => {
     state.streaksCache.delete(habit.id);
     state.habitAppearanceCache.delete(habit.id);
 
-    runWorkerTask<Record<string, any>>('prune-habit', {
+    runWorkerTask<Record<string, string>>('prune-habit', {
         habitId: habit.id,
         archives: state.archives
     }).then(updatedArchives => {
@@ -79,7 +80,7 @@ export function graduateHabit(habitId: string) {
 
 export function performArchivalCheck() {
     const run = async () => {
-        const threshold = toUTCIsoDateString(addDays(parseUTCIsoDate(getTodayUTCIso()), -ARCHIVE_DAYS_THRESHOLD)), buckets: Record<string, any> = {}, toRem: string[] = [];
+        const threshold = toUTCIsoDateString(addDays(parseUTCIsoDate(getTodayUTCIso()), -ARCHIVE_DAYS_THRESHOLD)), buckets: Record<string, { additions: Record<string, Record<string, HabitDailyInfo>>; base: string | Uint8Array | Record<string, Record<string, HabitDailyInfo>> | undefined }> = {}, toRem: string[] = [];
         Object.keys(state.dailyData).forEach(d => {
             if (d < threshold) {
                 const y = d.substring(0, 4);

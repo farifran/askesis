@@ -23,13 +23,16 @@ export function importData() {
     input.onchange = async (e) => {
         const file = (e.target as HTMLInputElement).files?.[0]; if (!file) return;
         try {
-            const data = JSON.parse(await file.text());
-            if (data.habits && data.version && Array.isArray(data.habits) && data.habits.every((h: any) => h?.id && Array.isArray(h?.scheduleHistory))) {
+            interface ImportedSchedule { icon?: unknown; name?: unknown; color?: unknown }
+            interface ImportedHabit { id?: unknown; scheduleHistory?: ImportedSchedule[] }
+            interface ImportedData { habits?: ImportedHabit[]; version?: unknown; monthlyLogsSerialized?: unknown; monthlyLogs?: Record<string, string> }
+            const data = JSON.parse(await file.text()) as ImportedData;
+            if (data.habits && data.version && Array.isArray(data.habits) && data.habits.every((h) => h?.id && Array.isArray(h?.scheduleHistory))) {
                 // SECURITY FIX: Sanitize imported habit data to prevent Stored XSS via malicious JSON.
-                data.habits.forEach((h: any) => {
+                data.habits.forEach((h) => {
                     if (Array.isArray(h.scheduleHistory)) {
-                        h.scheduleHistory.forEach((s: any) => {
-                            s.icon = sanitizeHabitIcon(s.icon, '❓');
+                        h.scheduleHistory.forEach((s) => {
+                            s.icon = sanitizeHabitIcon(typeof s.icon === 'string' ? s.icon : undefined, '❓');
                             if (s.name && typeof s.name === 'string') s.name = sanitizeText(s.name, 60);
                             if (typeof s.color !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(s.color)) {
                                 s.color = '#808080';
@@ -40,14 +43,14 @@ export function importData() {
                 // FIX: Rehidratar monthlyLogsSerialized antes do loadState
                 if (Array.isArray(data.monthlyLogsSerialized) && data.monthlyLogsSerialized.length > 0) {
                     const logsMap: Record<string, string> = {};
-                    data.monthlyLogsSerialized.forEach((entry: any) => {
+                    data.monthlyLogsSerialized.forEach((entry: unknown) => {
                         if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string' && entry[0] !== '__proto__' && entry[0] !== 'constructor' && entry[0] !== 'prototype') {
                             logsMap[entry[0]] = entry[1];
                         }
                     });
                     data.monthlyLogs = logsMap;
                 }
-                await loadState(data); await saveState(); emitRenderApp(); emitHabitsChanged(); closeModal(ui.manageModal); showConfirmationModal(t('importSuccess'), () => {}, { title: t('privacyLabel'), confirmText: 'OK', hideCancel: true });
+                await loadState(data as unknown as Parameters<typeof loadState>[0]); await saveState(); emitRenderApp(); emitHabitsChanged(); closeModal(ui.manageModal); showConfirmationModal(t('importSuccess'), () => {}, { title: t('privacyLabel'), confirmText: 'OK', hideCancel: true });
             } else throw 0;
         } catch { showConfirmationModal(t('importError'), () => {}, { title: t('importError'), confirmText: 'OK', hideCancel: true, confirmButtonStyle: 'danger' }); }
     };
@@ -73,7 +76,7 @@ export function exportData() {
         return exportedHabitIds.has(habitId);
     });
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
         version: stateSnapshot.version,
         lastModified: stateSnapshot.lastModified,
         habits: exportedHabits,

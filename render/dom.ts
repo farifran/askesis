@@ -13,7 +13,7 @@ import createDOMPurify from 'dompurify';
 
 // Create a DOMPurify instance bound to the current window/document.
 // Cast to `any` to satisfy DOMPurify's WindowLike typings across environments.
-const DOMPurify = createDOMPurify((typeof window !== 'undefined' ? window : globalThis) as any);
+const DOMPurify = createDOMPurify((typeof window !== 'undefined' ? window : globalThis) as unknown as Parameters<typeof createDOMPurify>[0]);
 
 // Centralized allowlists used by both the string sanitizer and fragment builder.
 const ALLOWED_TAGS = [
@@ -63,7 +63,8 @@ export function sanitize(html: string): string {
 
     try {
         const template = document.createElement('template');
-        template.innerHTML = cleaned;
+        const parsed = new DOMParser().parseFromString(cleaned, 'text/html');
+        template.content.replaceChildren(...Array.from(parsed.body.childNodes, node => document.importNode(node, true)));
         stripDangerousAttributes(template.content);
         return template.innerHTML;
     } catch {
@@ -186,7 +187,8 @@ export function sanitizeHtmlToFragment(html: string): DocumentFragment {
     let cachedTemplate = _sanitizedFragmentCache.get(html);
     if (!cachedTemplate) {
         const template = document.createElement('template');
-        template.innerHTML = sanitize(html);
+        const parsed = new DOMParser().parseFromString(sanitize(html), 'text/html');
+        template.content.replaceChildren(...Array.from(parsed.body.childNodes, node => document.importNode(node, true)));
         // Segunda varredura obrigatória: o parse acima reinterpreta a string devolvida
         // por sanitize(), e é justamente nesse round-trip que o mXSS se manifesta.
         stripDangerousAttributes(template.content);

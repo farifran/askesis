@@ -294,7 +294,7 @@ export async function mergeStates(local: AppState, incoming: AppState, options?:
         }
     }
 
-    (merged as any).habits = Array.from(mergedHabitsMap.values());
+    (merged as unknown as { habits: Habit[] }).habits = Array.from(mergedHabitsMap.values());
 
     // Sanitize merged mode/times to ensure consistency
     for (const habit of merged.habits) {
@@ -302,25 +302,31 @@ export async function mergeStates(local: AppState, incoming: AppState, options?:
             const schedule = habit.scheduleHistory[i];
             const normalizedMode = normalizeHabitMode(schedule.mode);
             const normalizedTimes = normalizeTimesByMode(normalizedMode, schedule.times);
-            const normalizedFrequency = normalizeFrequencyByMode(normalizedMode, schedule.frequency as any);
+            const normalizedFrequency = normalizeFrequencyByMode(normalizedMode, schedule.frequency);
             const hadModeChange = schedule.mode !== normalizedMode;
             const hadTimesChange =
                 normalizedTimes.length !== schedule.times.length
                 || normalizedTimes.some((time, idx) => time !== schedule.times[idx]);
             const hadFrequencyChange = JSON.stringify(normalizedFrequency) !== JSON.stringify(schedule.frequency);
 
+            const mutableSchedule = habit.scheduleHistory[i] as {
+                mode?: HabitSchedule['mode'];
+                times: HabitSchedule['times'];
+                frequency: HabitSchedule['frequency'];
+            };
+
             if (hadModeChange) {
-                (habit.scheduleHistory[i] as any).mode = normalizedMode;
+                mutableSchedule.mode = normalizedMode;
             }
 
             if (hadTimesChange) {
                 logger.warn(`[Merge] Habit "${schedule.name}": normalized times for mode=${normalizedMode}`);
-                (habit.scheduleHistory[i] as any).times = normalizedTimes;
+                mutableSchedule.times = normalizedTimes;
             }
 
             if (hadFrequencyChange) {
                 logger.warn(`[Merge] Habit "${schedule.name}": normalized frequency for mode=${normalizedMode}`);
-                (habit.scheduleHistory[i] as any).frequency = normalizedFrequency;
+                mutableSchedule.frequency = normalizedFrequency;
             }
         }
     }
@@ -341,9 +347,9 @@ export async function mergeStates(local: AppState, incoming: AppState, options?:
         }
 
         if (!merged.dailyData[date]) {
-            (merged.dailyData as any)[date] = structuredClone(remappedDailyData);
+            merged.dailyData[date] = structuredClone(remappedDailyData);
         } else {
-            mergeDayRecord(remappedDailyData, (merged.dailyData as any)[date]);
+            mergeDayRecord(remappedDailyData, merged.dailyData[date]);
         }
     }
 

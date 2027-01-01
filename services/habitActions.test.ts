@@ -281,7 +281,7 @@ describe('⚙️ Lógica de Negócios (habitActions.ts)', () => {
                     color: '#3498db',
                     goal: { type: 'check' },
                     name: 'Exercício',
-                    times: ['Morning'] as any,
+                    times: ['Morning'],
                     frequency: { type: 'daily' as const },
                     scheduleAnchor: D1,
                 }]
@@ -313,7 +313,7 @@ describe('⚙️ Lógica de Negócios (habitActions.ts)', () => {
                     frequency: { type: 'daily' },
                 },
                 targetDate: D3
-            } as any;
+            };
 
             saveHabitFromModal();
 
@@ -341,8 +341,8 @@ describe('⚙️ Lógica de Negócios (habitActions.ts)', () => {
                 id: habitId,
                 createdOn: D1,
                 scheduleHistory: [
-                    { startDate: D1, endDate: D3, icon: '🏃', color: '#3498db', goal: { type: 'check' }, name: 'Exercício', times: ['Morning'] as any, frequency: { type: 'daily' as const }, scheduleAnchor: D1 },
-                    { startDate: D3, endDate: D3, icon: '🏃', color: '#3498db', goal: { type: 'check' }, name: 'Exercício', times: ['Morning'] as any, frequency: { type: 'daily' as const }, scheduleAnchor: D3 },
+                    { startDate: D1, endDate: D3, icon: '🏃', color: '#3498db', goal: { type: 'check' }, name: 'Exercício', times: ['Morning'], frequency: { type: 'daily' as const }, scheduleAnchor: D1 },
+                    { startDate: D3, endDate: D3, icon: '🏃', color: '#3498db', goal: { type: 'check' }, name: 'Exercício', times: ['Morning'], frequency: { type: 'daily' as const }, scheduleAnchor: D3 },
                 ]
             };
             state.habits.push(habit);
@@ -363,7 +363,7 @@ describe('⚙️ Lógica de Negócios (habitActions.ts)', () => {
                     frequency: { type: 'daily' },
                 },
                 targetDate: D2
-            } as any;
+            };
 
             saveHabitFromModal();
 
@@ -399,7 +399,7 @@ describe('⚙️ Lógica de Negócios (habitActions.ts)', () => {
                     frequency: { type: 'daily' },
                 },
                 targetDate: '2025-02-01'
-            } as any;
+            };
 
             saveHabitFromModal();
 

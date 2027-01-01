@@ -31,7 +31,7 @@ class MockWorker {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: Event) => void) | null = null;
 
-  postMessage(msg: any) {
+  postMessage(msg: { id?: unknown; type?: string; payload?: unknown }) {
     const { id, type, payload } = msg;
     if (type === 'encrypt') {
       this.onmessage?.({ data: { id, status: 'success', result: `enc:${JSON.stringify(payload)}` } } as MessageEvent);
@@ -186,7 +186,7 @@ describe('cloud + dataMerge integration', () => {
         core: 'coreEnc',
         'logs:2024-01': 'logsEnc'
       })
-    } as any);
+    } as unknown as Response);
 
     const { fetchStateFromCloud } = await import('./cloud');
     await fetchStateFromCloud();
@@ -222,7 +222,7 @@ describe('cloud + dataMerge integration', () => {
         core: 'coreOlderEnc',
         'logs:2024-01': 'logsOlderEnc'
       })
-    } as any);
+    } as unknown as Response);
 
     const { fetchStateFromCloud } = await import('./cloud');
     await fetchStateFromCloud();

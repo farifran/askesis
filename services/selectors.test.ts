@@ -31,7 +31,7 @@ function createHabitWithSchedule(overrides: Partial<HabitSchedule> & { name: str
             color: '#3498db',
             goal: overrides.goal || { type: 'check' },
             name: overrides.name,
-            times: overrides.times || ['Morning'] as any,
+            times: overrides.times || ['Morning'],
             frequency: overrides.frequency || { type: 'daily' },
             scheduleAnchor: overrides.scheduleAnchor || overrides.startDate || '2025-01-01',
             endDate: overrides.endDate,

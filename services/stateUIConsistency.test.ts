@@ -45,7 +45,7 @@ vi.mock('../render', () => ({
     renderAINotificationState: vi.fn(),
     updateDayVisuals: vi.fn(),
     closeModal: vi.fn(),
-    showConfirmationModal: vi.fn((_: string, onConfirm: () => void, options?: any) => {
+    showConfirmationModal: vi.fn((_: string, onConfirm: () => void, options?: { onEdit?: () => void; onCancel?: () => void }) => {
         if (nextModalAction === 'confirm') onConfirm();
         else if (nextModalAction === 'edit') options?.onEdit?.();
         else if (nextModalAction === 'cancel') options?.onCancel?.();

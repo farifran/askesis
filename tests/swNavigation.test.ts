@@ -12,43 +12,43 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-type Ouvintes = Map<string, (event: any) => void>;
+interface RespostaFalsa { ok: boolean; status: number; type: string; corpo: string; clone(): RespostaFalsa }
+type Ouvintes = Map<string, (event: unknown) => void>;
 
-function carregarServiceWorker(fetchFalso: (req: any) => Promise<any>) {
+function carregarServiceWorker(fetchFalso: (req: RequestInfo | URL) => Promise<RespostaFalsa>) {
     const codigo = readFileSync(resolve(__dirname, '..', 'sw.js'), 'utf8');
     const ouvintes: Ouvintes = new Map();
-    const guardado = new Map<string, any>();
+    const guardado = new Map<string, RespostaFalsa>();
 
     const self = {
-        addEventListener: (tipo: string, handler: any) => ouvintes.set(tipo, handler),
+        addEventListener: (tipo: string, handler: (event: unknown) => void) => ouvintes.set(tipo, handler),
         skipWaiting: vi.fn(),
         clients: { claim: vi.fn(), matchAll: vi.fn(async () => []), openWindow: vi.fn() },
         registration: { navigationPreload: { enable: vi.fn() } }
     };
 
     const caches = {
-        open: async () => ({ put: async (chave: any, valor: any) => { guardado.set(String(chave), valor); } }),
-        match: async (chave: any) => guardado.get(String(chave)),
+        open: async () => ({ put: async (chave: RequestInfo | URL, valor: RespostaFalsa) => { guardado.set(String(chave), valor); } }),
+        match: async (chave: RequestInfo | URL) => guardado.get(String(chave)),
         keys: async () => [],
         delete: async () => true
     };
 
-    // eslint-disable-next-line no-new-func
     new Function('self', 'caches', 'fetch', codigo)(self, caches, fetchFalso);
     return { ouvintes, guardado };
 }
 
 function respostaFalsa(corpo: string) {
-    return { ok: true, status: 200, type: 'basic', corpo, clone() { return this; } } as any;
+    return { ok: true, status: 200, type: 'basic', corpo, clone() { return this; } } as RespostaFalsa;
 }
 
-function eventoDeNavegacao(preloadResponse: Promise<any>) {
-    let resposta: Promise<any> | null = null;
+function eventoDeNavegacao(preloadResponse: Promise<RespostaFalsa | undefined>) {
+    let resposta: Promise<RespostaFalsa> | null = null;
     return {
         evento: {
             request: { url: 'https://askesis.app/', mode: 'navigate' },
             preloadResponse,
-            respondWith: (p: Promise<any>) => { resposta = p; },
+            respondWith: (p: Promise<RespostaFalsa>) => { resposta = p; },
             waitUntil: () => {}
         },
         get resposta() { return resposta; }

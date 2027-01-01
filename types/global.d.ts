@@ -9,8 +9,8 @@ declare global {
 
     interface Element {
         attributeStyleMap?: {
-            set(property: string, value: any): void;
-            get(property: string): any;
+            set(property: string, value: CSSStyleValue): void;
+            get(property: string): CSSStyleValue | undefined;
             clear(): void;
         };
     }
@@ -46,7 +46,7 @@ declare global {
         OneSignalDeferred?: Array<(oneSignal: OneSignalLike) => void>;
         bootWatchdog?: number;
         showFatalError?: (message: string, isWatchdog?: boolean) => void;
-        CSSTranslate?: new (x: unknown, y: unknown, z?: unknown) => unknown;
+        CSSTranslate?: new (x: CSSNumericValue, y: CSSNumericValue, z?: CSSNumericValue) => CSSStyleValue;
         scheduler?: {
             postTask<T>(callback: () => T | Promise<T>, options?: { priority?: 'user-blocking' | 'user-visible' | 'background'; signal?: AbortSignal; delay?: number }): Promise<T>;
         };

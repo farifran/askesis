@@ -17,6 +17,7 @@
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { state, HABIT_STATE, APP_VERSION } from '../state';
+import type { AppState, Habit } from '../state';
 import { clearTestState, createTestHabit, populateTestPeriod, makeAppState } from './test-utils';
 import { HabitService } from '../services/HabitService';
 import { generateUUID, getTodayUTCIso, parseUTCIsoDate, addDays, toUTCIsoDateString } from '../utils';
@@ -47,7 +48,7 @@ vi.mock('../render/ui', () => ({
 }));
 
 vi.mock('../i18n', () => ({
-    t: (key: string, params?: any) => {
+    t: (key: string, params?: Record<string, unknown>) => {
         if (params) return `${key}:${JSON.stringify(params)}`;
         return key;
     },
@@ -84,7 +85,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
     // 1. Data Merge — Advanced Scenarios
     // ===================================================================
     describe('DataMerge — Advanced Scenarios', () => {
-        const makeState = (overrides: any = {}): any => makeAppState(overrides);
+        const makeState = (overrides: Partial<AppState> = {}): AppState => makeAppState(overrides);
 
         it('merge de dailyData com notas divergentes (longest wins)', async () => {
             const { mergeStates } = await import('../services/dataMerge');
@@ -113,7 +114,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
                 }
             });
 
-            const merged = await mergeStates(local, remote);
+            const merged = await mergeStates(local as unknown as AppState, remote as unknown as AppState);
             // A nota mais longa deve prevalecer
             expect(merged.dailyData['2024-01-01']['h1'].instances.Morning!.note)
                 .toBe('this is a much longer note with details');
@@ -138,8 +139,8 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
             
             // Ambos os hábitos devem existir
             expect(merged.habits.length).toBe(2);
-            expect(merged.habits.find((h: any) => h.id === 'h1')).toBeDefined();
-            expect(merged.habits.find((h: any) => h.id === 'h2')).toBeDefined();
+            expect(merged.habits.find((h) => h.id === 'h1')).toBeDefined();
+            expect(merged.habits.find((h) => h.id === 'h2')).toBeDefined();
             
             // Dados diários de ambos os dias devem existir
             expect(merged.dailyData['2024-01-01']).toBeDefined();
@@ -164,7 +165,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
         it('merge com graduação: data mais antiga vence', async () => {
             const { mergeStates } = await import('../services/dataMerge');
 
-            const habit = { id: 'h1', createdOn: '2024-01-01', scheduleHistory: [{ startDate: '2024-01-01', name: 'H1', icon: '⭐', color: '#000', goal: { type: 'check' }, times: ['Morning'], frequency: { type: 'daily' }, scheduleAnchor: '2024-01-01' }] };
+            const habit: Habit = { id: 'h1', createdOn: '2024-01-01', scheduleHistory: [{ startDate: '2024-01-01', name: 'H1', icon: '⭐', color: '#000', goal: { type: 'check' }, times: ['Morning'], frequency: { type: 'daily' }, scheduleAnchor: '2024-01-01' }] };
 
             const local = makeState({
                 lastModified: 200,
@@ -178,7 +179,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
 
             const merged = await mergeStates(local, remote);
             // Data de graduação mais antiga deve vencer (primeira vez que conquistou)
-            expect(merged.habits.find((h: any) => h.id === 'h1')?.graduatedOn).toBe('2024-03-15');
+            expect(merged.habits.find((h) => h.id === 'h1')?.graduatedOn).toBe('2024-03-15');
         });
 
         it('merge com scheduleHistory divergente: entries são combinadas', async () => {
@@ -209,7 +210,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
             });
 
             const merged = await mergeStates(local, remote);
-            const mergedHabit = merged.habits.find((h: any) => h.id === 'h1');
+            const mergedHabit = merged.habits.find((h) => h.id === 'h1');
             
             // Deve conter entries de ambos os lados
             expect(mergedHabit!.scheduleHistory.length).toBeGreaterThanOrEqual(2);
@@ -269,7 +270,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
         it('shouldHabitAppearOnDate com frequência interval/days', async () => {
             const { shouldHabitAppearOnDate } = await import('../services/selectors');
 
-            const habit: any = {
+            const habit: Habit = {
                 id: 'interval-habit',
                 createdOn: '2024-01-01',
                 scheduleHistory: [{
@@ -297,7 +298,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
         it('shouldHabitAppearOnDate com specific_days_of_week', async () => {
             const { shouldHabitAppearOnDate } = await import('../services/selectors');
 
-            const habit: any = {
+            const habit: Habit = {
                 id: 'weekly-habit',
                 createdOn: '2024-01-01',  // Monday
                 scheduleHistory: [{
@@ -340,7 +341,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
             const habit = state.habits.find(h => h.id === id)!;
             habit.scheduleHistory[0] = {
                 ...habit.scheduleHistory[0],
-                times: ['Morning', 'Evening'] as any
+                times: ['Morning', 'Evening'] as const
             };
             
             HabitService.setStatus(id, today, 'Morning', HABIT_STATE.DONE);
@@ -761,7 +762,7 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
                 }));
             };
 
-            const local: any = {
+            const local = {
                 version: APP_VERSION,
                 lastModified: 100,
                 habits: makeHabits('local', 100),
@@ -779,14 +780,14 @@ describe('🟠 TESTE DE CENARIO 7: Cloud, Network & Data Resilience', () => {
                 lastAIContextHash: null
             };
 
-            const remote: any = {
+            const remote = {
                 ...local,
                 lastModified: 200,
                 habits: makeHabits('remote', 100)
             };
 
             const start = performance.now();
-            const merged = await mergeStates(local, remote);
+            const merged = await mergeStates(local as unknown as AppState, remote as unknown as AppState);
             const elapsed = performance.now() - start;
 
             expect(merged.habits.length).toBe(200);

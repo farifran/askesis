@@ -128,8 +128,8 @@ describe('🧰 Utilitários de Infraestrutura (utils.ts)', () => {
             it('deve retornar Invalid Date para strings inválidas', () => {
                 expect(isNaN(parseUTCIsoDate('').getTime())).toBe(true);
                 expect(isNaN(parseUTCIsoDate('not-a-date').getTime())).toBe(true);
-                expect(isNaN(parseUTCIsoDate(null as any).getTime())).toBe(true);
-                expect(isNaN(parseUTCIsoDate(undefined as any).getTime())).toBe(true);
+                expect(isNaN(parseUTCIsoDate(null as unknown as string).getTime())).toBe(true);
+                expect(isNaN(parseUTCIsoDate(undefined as unknown as string).getTime())).toBe(true);
             });
 
             it('deve validar data real (rejeitar 2025-02-30)', () => {

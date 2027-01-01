@@ -276,7 +276,7 @@ describe('🔄 Migração de Schema (migration.ts)', () => {
             const result = migrateState(loaded, APP_VERSION);
             expect(result.syncLogs).toHaveLength(2);
             expect(result.syncLogs[0]).toEqual({ time: 123, msg: 'test', type: 'info' });
-            expect((result.syncLogs[0] as any).extraField).toBeUndefined();
+            expect((result.syncLogs[0] as unknown as Record<string, unknown>).extraField).toBeUndefined();
         });
 
         it('deve normalizar mode em scheduleHistory e limitar times em attitudinal', () => {

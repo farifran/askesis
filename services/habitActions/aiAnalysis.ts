@@ -112,7 +112,7 @@ export async function performAIAnalysis(type: 'monthly' | 'quarterly' | 'histori
 
         // --- 2. GENERATE CONTENT & HASH ---
         const workerPayload = { analysisType: type, habits: state.habits, dailyData: filteredDailyData, archives: state.archives, monthlyLogsSerialized: logsSerialized, languageName: getAiLanguageName(), translations: trans, questNotes: buildQuestNotes(cutoffISO), todayISO };
-        const { prompt, systemInstruction } = await runWorkerTask<any>('build-ai-prompt', workerPayload);
+        const { prompt, systemInstruction } = await runWorkerTask<{ prompt: string; systemInstruction: string }>('build-ai-prompt', workerPayload);
 
         // Compute Content-Hash (Cheap and Fast)
         const currentContentHash = fnv1aHash(prompt + systemInstruction + type);

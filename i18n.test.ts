@@ -8,9 +8,15 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { state } from './state';
 
 // Precisamos acessar as funções internas após alimentar o state manualmente
-let t: any, compareStrings: any, formatDate: any, formatInteger: any, 
-    formatDecimal: any, formatEvolution: any, formatList: any,
-    getTimeOfDayName: any, getLocaleDayName: any, setLanguage: any;
+type I18nModule = typeof import('./i18n');
+// setLanguage alargado para string: um teste passa um locale inválido ('xx')
+// de propósito, fora da união 'pt' | 'en' | 'es' da assinatura real.
+let t: I18nModule['t'], compareStrings: I18nModule['compareStrings'],
+    formatDate: I18nModule['formatDate'], formatInteger: I18nModule['formatInteger'],
+    formatDecimal: I18nModule['formatDecimal'], formatEvolution: I18nModule['formatEvolution'],
+    formatList: I18nModule['formatList'], getTimeOfDayName: I18nModule['getTimeOfDayName'],
+    getLocaleDayName: I18nModule['getLocaleDayName'],
+    setLanguage: (langCode: string) => Promise<void>;
 
 describe('🌍 Internacionalização (i18n.ts)', () => {
 
@@ -69,7 +75,7 @@ describe('🌍 Internacionalização (i18n.ts)', () => {
         formatList = i18nModule.formatList;
         getTimeOfDayName = i18nModule.getTimeOfDayName;
         getLocaleDayName = i18nModule.getLocaleDayName;
-        setLanguage = i18nModule.setLanguage;
+        setLanguage = i18nModule.setLanguage as unknown as typeof setLanguage;
 
         // Carrega PT
         await setLanguage('pt');

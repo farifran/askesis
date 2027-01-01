@@ -49,7 +49,7 @@ export function buildTestHabit(data: SimpleHabitData, id: string = generateUUID(
  * independentes do `state` global. Os campos que o teste exercita entram por
  * `overrides`; o resto fica no default e sai da frente da leitura.
  */
-export function makeAppState(overrides: Partial<AppState> | Record<string, any> = {}): AppState {
+export function makeAppState(overrides: Partial<AppState> | Record<string, unknown> = {}): AppState {
   return {
     version: APP_VERSION,
     habits: [],

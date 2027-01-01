@@ -26,7 +26,7 @@ const mockStatusDesc = { textContent: '' } as unknown as HTMLElement;
 
 const mockSetTextContent = vi.fn();
 vi.mock('../render/dom', () => ({
-    setTextContent: (...args: any[]) => mockSetTextContent(...args),
+    setTextContent: (...args: unknown[]) => mockSetTextContent(...args),
 }));
 
 let _localOptIn: boolean | null = null;
@@ -51,7 +51,7 @@ vi.mock('../services/push', async (importOriginal) => {
 
 const mockUpdateNotificationUI = vi.fn();
 vi.mock('../render', () => ({
-    updateNotificationUI: (...args: any[]) => mockUpdateNotificationUI(...args),
+    updateNotificationUI: (...args: unknown[]) => mockUpdateNotificationUI(...args),
     openModal: vi.fn(),
     closeModal: vi.fn(),
     setupManageModal: vi.fn(),
@@ -162,7 +162,7 @@ async function runOptOutFlow(sdkBehavior: 'success' | 'throws') {
         vi.mocked(ensureOneSignalReady).mockResolvedValue({
             User: { PushSubscription: { optedIn: false, optOut: mockOptOut } },
             Notifications: { permission: 'granted', requestPermission: vi.fn() },
-        } as any);
+        } as unknown as Awaited<ReturnType<typeof ensureOneSignalReady>>);
     }
 
     // Simula o toggle desmarcado (usuário quer desativar)

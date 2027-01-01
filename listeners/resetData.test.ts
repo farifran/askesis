@@ -20,7 +20,7 @@ vi.mock('../render', () => ({
     closeModal: vi.fn(),
     setupManageModal: vi.fn(),
     renderExploreHabits: vi.fn(),
-    showConfirmationModal: (...args: any[]) => mockShowConfirmationModal(...args),
+    showConfirmationModal: (...args: unknown[]) => mockShowConfirmationModal(...args),
     renderLanguageFilter: vi.fn(),
     openEditModal: vi.fn(),
 }));
@@ -138,7 +138,7 @@ vi.mock('../render/ui', () => ({
 import { hasLocalSyncKey } from '../services/api';
 import { resetAccountData } from '../services/habitActions';
 
-type ModalCall = [string, () => void, Record<string, any> | undefined];
+type ModalCall = [string, () => void, Record<string, unknown> | undefined];
 
 /** Dispara o clique em "Apagar dados" e devolve o modal aberto. */
 async function clickResetButton(): Promise<ModalCall> {

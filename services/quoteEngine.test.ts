@@ -175,8 +175,8 @@ describe('🏛️ Motor de Citações Estoicas (quoteEngine.ts)', () => {
             // Tags neutras que NÃO disparam regras de scoring contextual (TIME_OF_DAY, PERFORMANCE etc.)
             const quotes = Array.from({ length: 10 }, (_, i) => 
                 createMockQuote(`q${i}`, { 
-                    tags: [['truth', 'freedom', 'identity', 'legacy', 'belief',
-                            'patience', 'honor', 'strength', 'purpose', 'integrity'][i] as any]
+                    tags: [(['truth', 'freedom', 'identity', 'legacy', 'belief',
+                            'patience', 'honor', 'strength', 'purpose', 'integrity'] as const)[i]]
                 })
             );
 

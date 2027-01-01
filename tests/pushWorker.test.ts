@@ -47,11 +47,43 @@ function pushPayload(extra: Record<string, unknown> = {}) {
 type Card = { date: string; lang: string; title: string; body: string };
 type Stored = Card | Card[] | null;
 
+/** Request mínimo do IndexedDB falso: só result/error e os callbacks. */
+type FakeRequest<T> = {
+    result?: T;
+    error?: Error;
+    onsuccess?: () => void;
+    onerror?: () => void;
+};
+
+type FakeDb = {
+    objectStoreNames: { contains: () => boolean };
+    transaction: () => { objectStore: () => { get: () => FakeRequest<Stored> } };
+    close: () => void;
+};
+
+/** Opções que o worker passa a showNotification e os testes inspecionam. */
+type ShownOptions = {
+    body?: string;
+    tag?: string;
+    renotify?: boolean;
+    icon?: string;
+    badge?: string;
+    data?: unknown;
+};
+
+/** Evento que o worker recebe; no install ele vem vazio, daí o Partial. */
+type WorkerEvent = Partial<{
+    data: { json: () => unknown; text: () => string };
+    stopImmediatePropagation: () => void;
+    waitUntil: (p: Promise<unknown>) => void;
+}>;
+type WorkerListener = (event: WorkerEvent) => void;
+
 /** IndexedDB mínimo: só `open -> transaction -> objectStore -> get`. */
 function fakeIndexedDB(card: Stored, opts: { missingStore?: boolean; failOpen?: boolean } = {}) {
     return {
         open() {
-            const req: any = {};
+            const req: FakeRequest<FakeDb> = {};
             queueMicrotask(() => {
                 if (opts.failOpen) {
                     req.error = new Error('idb indisponível');
@@ -63,7 +95,7 @@ function fakeIndexedDB(card: Stored, opts: { missingStore?: boolean; failOpen?: 
                     transaction: () => ({
                         objectStore: () => ({
                             get() {
-                                const r: any = {};
+                                const r: FakeRequest<Stored> = {};
                                 queueMicrotask(() => { r.result = card; r.onsuccess?.(); });
                                 return r;
                             }
@@ -92,22 +124,21 @@ function loadWorker(card: Stored, options: WorkerOptions = {}) {
         .replace(/^importScripts\([^)]*\);?\s*$/m, '')
         .replace(/var DIAGNOSTICO = \w+;/, `var DIAGNOSTICO = ${options.diagnostico ?? false};`);
 
-    const shown: { title: string; options: any }[] = [];
+    const shown: { title: string; options: ShownOptions }[] = [];
     const oneSignalShown: unknown[] = [];
-    const listeners: Record<string, ((event: any) => void)[]> = {};
+    const listeners: Record<string, WorkerListener[]> = {};
     const state = { skipWaitingCalls: 0 };
 
     const selfStub = {
-        addEventListener: (type: string, fn: (event: any) => void) => {
+        addEventListener: (type: string, fn: WorkerListener) => {
             (listeners[type] ??= []).push(fn);
         },
         skipWaiting: () => { state.skipWaitingCalls++; },
         registration: {
-            showNotification: async (title: string, opts: any) => { shown.push({ title, options: opts }); }
+            showNotification: async (title: string, opts: ShownOptions) => { shown.push({ title, options: opts }); }
         }
     };
 
-    // eslint-disable-next-line no-new-func
     new Function('self', 'indexedDB', source)(selfStub, fakeIndexedDB(card, options.idb));
 
     // O handler do SDK, que o `importScripts` removido teria registrado DEPOIS

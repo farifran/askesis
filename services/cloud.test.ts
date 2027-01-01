@@ -32,14 +32,14 @@ vi.mock('./reset', () => ({
 }));
 
 vi.mock('./dataMerge', () => ({
-    mergeStates: vi.fn(async (_local: any, remote: any) => remote)
+    mergeStates: vi.fn(async (_local: unknown, remote: unknown) => remote)
 }));
 
 class MockWorker {
     onmessage: ((e: MessageEvent) => void) | null = null;
     onerror: ((e: Event) => void) | null = null;
 
-    postMessage(msg: any) {
+    postMessage(msg: { id: string; type: string; payload: unknown }) {
         const { id, type, payload } = msg;
         if (type === 'encrypt') {
             this.onmessage?.({ data: { id, status: 'success', result: `enc:${JSON.stringify(payload)}` } } as MessageEvent);
@@ -66,7 +66,7 @@ class TimeoutThenSuccessWorker {
     onmessage: ((e: MessageEvent) => void) | null = null;
     onerror: ((e: Event) => void) | null = null;
 
-    postMessage(msg: any) {
+    postMessage(msg: { id: string; type: string; payload: string }) {
         const { id, type, payload } = msg;
         if (type === 'encrypt-json') {
             TimeoutThenSuccessWorker.attempts += 1;
@@ -97,7 +97,7 @@ describe('cloud sync basics', () => {
         const { apiFetch, getSyncKey, hasLocalSyncKey } = await import('./api');
         vi.mocked(hasLocalSyncKey).mockReturnValue(true);
         vi.mocked(getSyncKey).mockReturnValue('k');
-        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as any);
+        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
 
         const habitId = createTestHabit({ name: 'H', time: 'Morning', goalType: 'check' });
         HabitService.setStatus(habitId, '2024-01-01', 'Morning', 1);
@@ -121,7 +121,7 @@ describe('cloud sync basics', () => {
         const { apiFetch, getSyncKey, hasLocalSyncKey } = await import('./api');
         vi.mocked(hasLocalSyncKey).mockReturnValue(true);
         vi.mocked(getSyncKey).mockReturnValue('k');
-        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as any);
+        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
 
         const habitId = createTestHabit({ name: 'Snapshot Habit', time: 'Morning', goalType: 'check' });
         HabitService.setStatus(habitId, '2024-01-01', 'Morning', 1);
@@ -156,7 +156,7 @@ describe('cloud sync basics', () => {
             ok: true,
             status: 200,
             json: async () => ({ lastModified: '2000', core: 'coreEnc', 'logs:2024-01': 'logsEnc' })
-        } as any);
+        } as unknown as Response);
 
         state.lastModified = 1000;
 
@@ -181,8 +181,8 @@ describe('cloud sync basics', () => {
                     ok: false,
                     status: 503,
                     json: async () => ({ error: 'Atomic sync unavailable', code: 'LUA_UNAVAILABLE' })
-                } as any)
-                .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) } as any);
+                } as unknown as Response)
+                .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
 
             const habitId = createTestHabit({ name: 'Retry Habit', time: 'Morning', goalType: 'check' });
             HabitService.setStatus(habitId, '2024-01-01', 'Morning', 1);
@@ -211,10 +211,10 @@ describe('cloud sync basics', () => {
             vi.mocked(hasLocalSyncKey).mockReturnValue(true);
             vi.mocked(getSyncKey).mockReturnValue('k');
 
-            let resolveFirst!: (value: any) => void;
+            let resolveFirst!: (value: Response) => void;
             vi.mocked(apiFetch)
-                .mockImplementationOnce(() => new Promise<any>((resolve) => { resolveFirst = resolve; }) as any)
-                .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) } as any);
+                .mockImplementationOnce(() => new Promise<Response>((resolve) => { resolveFirst = resolve; }))
+                .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
 
             const habitId = createTestHabit({ name: 'Queued Habit', time: 'Morning', goalType: 'check' });
 
@@ -233,7 +233,7 @@ describe('cloud sync basics', () => {
             await vi.advanceTimersByTimeAsync(0);
             expect(apiFetch).toHaveBeenCalledTimes(1);
 
-            resolveFirst({ ok: true, status: 200, json: async () => ({}) } as any);
+            resolveFirst({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
             await vi.runAllTimersAsync();
 
             expect(apiFetch).toHaveBeenCalledTimes(2);
@@ -256,13 +256,13 @@ describe('cloud sync basics', () => {
                 status: 200,
                 headers: new Headers({ ETag: '"etag-1"' }),
                 json: async () => ({ lastModified: '2000', core: 'coreEnc', 'logs:2024-01': 'logsEnc' })
-            } as any)
+            } as unknown as Response)
             .mockResolvedValueOnce({
                 ok: false,
                 status: 304,
                 headers: new Headers({ ETag: '"etag-1"' }),
                 json: async () => ({})
-            } as any);
+            } as unknown as Response);
 
         const { fetchStateFromCloud } = await import('./cloud');
         await fetchStateFromCloud();
@@ -283,7 +283,7 @@ describe('cloud sync basics', () => {
             ok: false,
             status: 409,
             json: async () => ({ lastModified: '2000', core: 'coreEnc', 'logs:2024-01': 'logsEnc' })
-        } as any);
+        } as unknown as Response);
 
         vi.mocked(persistStateLocally)
             .mockRejectedValueOnce(new Error('IDB quota exceeded'))
@@ -315,12 +315,12 @@ describe('cloud sync basics', () => {
             ok: false,
             status: 500,
             json: async () => ({ error: 'KV down' })
-        } as any);
+        } as unknown as Response);
 
         const { purgeCloudVault, syncStateWithCloud } = await import('./cloud');
         await expect(purgeCloudVault({ ...getPersistableState(), lastModified: 5000 })).rejects.toThrow('KV down');
 
-        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as any);
+        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
         createTestHabit({ name: 'Sobrevivente', time: 'Morning', goalType: 'check' });
         state.lastModified = 6000;
         syncStateWithCloud(getPersistableState(), true);
@@ -339,7 +339,7 @@ describe('cloud sync basics', () => {
             status: 200,
             headers: new Headers(),
             json: async () => ({ lastModified: '2000', resetAt: '2000', core: 'coreEnc' })
-        } as any);
+        } as unknown as Response);
 
         state.lastModified = 1000;
 
@@ -359,7 +359,7 @@ describe('cloud sync basics', () => {
             status: 200,
             headers: new Headers(),
             json: async () => ({ lastModified: '2000', resetAt: '2000', core: 'coreEnc' })
-        } as any);
+        } as unknown as Response);
 
         createTestHabit({ name: 'Depois do reset', time: 'Morning', goalType: 'check' });
         state.lastModified = 3000;
@@ -397,7 +397,7 @@ describe('cloud sync basics', () => {
     it('purga o cofre com purge:true e derruba os caches que descrevem o cofre antigo', async () => {
         const { apiFetch, getSyncKey } = await import('./api');
         vi.mocked(getSyncKey).mockReturnValue('k');
-        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as any);
+        vi.mocked(apiFetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) } as unknown as Response);
 
         localStorage.setItem('askesis_sync_hashes', JSON.stringify([['core', 'hash-velho']]));
         localStorage.setItem('askesis_sync_remote_etag', '"etag-velho"');

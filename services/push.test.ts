@@ -5,34 +5,39 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
+/** SDK falso: o OneSignalLike real mais o isPushSupported que o mock expõe. */
+type MockSdk = OneSignalLike & {
+    Notifications: OneSignalLike['Notifications'] & { isPushSupported: () => boolean };
+};
+
 describe('ensurePushSubscribed', () => {
     afterEach(() => {
         try {
-            delete (window as any).OneSignal;
-            delete (window as any).OneSignalDeferred;
+            delete window.OneSignal;
+            delete window.OneSignalDeferred;
             localStorage.removeItem('askesis_onesignal_opted_in');
         } catch {}
         vi.restoreAllMocks();
         vi.resetModules();
     });
 
-    async function runWithMockSdk(sdk: any, nativePerm: NotificationPermission = 'granted') {
-        (window as any).OneSignal = sdk;
-        (window as any).OneSignalDeferred = [];
+    async function runWithMockSdk(sdk: MockSdk, nativePerm: NotificationPermission = 'granted') {
+        window.OneSignal = sdk;
+        window.OneSignalDeferred = [];
         Object.defineProperty(window, 'Notification', {
             configurable: true,
             value: { permission: nativePerm },
         });
-        vi.spyOn(document.head, 'appendChild').mockImplementation((node: any) => {
-            if (node?.tagName === 'SCRIPT') {
+        vi.spyOn(document.head, 'appendChild').mockImplementation(((node: Node) => {
+            if (node instanceof Element && node.tagName === 'SCRIPT') {
                 queueMicrotask(async () => {
-                    const deferred = (window as any).OneSignalDeferred as Array<(os: any) => any>;
-                    for (const fn of [...(deferred || [])]) await fn(sdk);
+                    const deferred = window.OneSignalDeferred ?? [];
+                    for (const fn of [...deferred]) await fn(sdk);
                     node.dispatchEvent(new Event('load'));
                 });
             }
             return node;
-        });
+        }) as typeof document.head.appendChild);
 
         const { ensurePushSubscribed, getLocalPushOptIn } = await import('./push');
         const result = await ensurePushSubscribed();
@@ -57,6 +62,7 @@ describe('ensurePushSubscribed', () => {
                 requestPermission,
                 permission: true,
                 isPushSupported: () => true,
+                addEventListener: vi.fn(),
             },
         });
 
@@ -83,6 +89,7 @@ describe('ensurePushSubscribed', () => {
                 requestPermission: vi.fn(async () => true),
                 permission: true,
                 isPushSupported: () => true,
+                addEventListener: vi.fn(),
             },
         }, 'granted');
 

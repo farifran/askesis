@@ -49,13 +49,13 @@ function makeQuestRow() {
 describe('listeners/swipe.ts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     document.body.className = '';
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     document.body.className = '';
   });
 

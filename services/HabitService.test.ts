@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { HabitService } from './HabitService';
 import { state, HABIT_STATE } from '../state';
+import type { TimeOfDay } from '../state';
 import { logger } from '../utils';
 
 // ================================================================================
@@ -442,7 +443,7 @@ describe('🔥 NUCLEAR QA: Fuzzing & Oracle (Propriedade-Based Testing)', () => 
         for (let i = 0; i < OPERATIONS; i++) {
             const habitId = `perf-habit-${i % 100}`;
             const date = `2024-01-${(i % 28) + 1}`;
-            const time = ['Morning', 'Afternoon', 'Evening'][i % 3] as any;
+            const time = (['Morning', 'Afternoon', 'Evening'] as const)[i % 3] as TimeOfDay;
             const state = [HABIT_STATE.NULL, HABIT_STATE.DONE][i % 2];
 
             HabitService.setStatus(habitId, date, time, state);

@@ -29,15 +29,15 @@ describe('🚀 TESTE DE CENARIO 1: Jornada do Novo Usuário', () => {
     clearTestState();
     
     // Mock do DOM
-    document.body.innerHTML = `
-      <div id="habit-list"></div>
-      <div id="calendar-strip"></div>
-      <div id="notes-section"></div>
-    `;
+    document.body.replaceChildren(...['habit-list', 'calendar-strip', 'notes-section'].map(id => {
+      const div = document.createElement('div');
+      div.id = id;
+      return div;
+    }));
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
   });
 
   it('deve completar toda a jornada de onboarding sem erros', async () => {
