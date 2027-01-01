@@ -7,3 +7,12 @@ coverage
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Adaptadores de ambiente agêntico: gerados localmente na instalação,
+# cada clone adapta ao seu ambiente; não commitar.
+.opencode/
+.cursor/
+.claude/
+.codex/
+.antigravity/
+.harness/local.json
